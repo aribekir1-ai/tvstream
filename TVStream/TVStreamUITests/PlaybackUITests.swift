@@ -44,9 +44,7 @@ final class PlaybackUITests: XCTestCase {
         let card = app.buttons["channel-\(channel)"]
         XCTAssertTrue(card.waitForExistence(timeout: 30), app.debugDescription)
         capture("grid")
-        for _ in 0..<6 where !anyCardFocused() { remote.press(.down); usleep(400_000) }
-        for _ in 0..<6 where !card.hasFocus { remote.press(.left); usleep(300_000) }
-        for _ in 0..<6 where !card.hasFocus { remote.press(.right); usleep(300_000) }
+        focus(card)
         XCTAssertTrue(card.hasFocus, app.debugDescription)
         remote.press(.select)
         waitUntil("\(channel) plays") { status.first == "Playing" && seconds() >= 1 }
@@ -54,8 +52,20 @@ final class PlaybackUITests: XCTestCase {
         capture("\(channel) playing")
     }
 
-    private func anyCardFocused() -> Bool {
-        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'channel-' AND hasFocus == true")).count > 0
+    /// Moves focus step by step towards a card, using on-screen positions.
+    private func focus(_ card: XCUIElement) {
+        let cards = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'channel-' AND hasFocus == true"))
+        for _ in 0..<25 where !card.hasFocus {
+            if cards.count == 0 {
+                remote.press(.down)
+            } else {
+                let (from, to) = (cards.firstMatch.frame, card.frame)
+                if to.midY > from.midY + 50 { remote.press(.down) }
+                else if to.midY < from.midY - 50 { remote.press(.up) }
+                else { remote.press(to.midX > from.midX ? .right : .left) }
+            }
+            usleep(500_000)
+        }
     }
 
     /// Video seconds that pass per real second.
@@ -102,7 +112,10 @@ final class PlaybackUITests: XCTestCase {
 
         remote.press(.menu)
         waitUntil("back to grid", timeout: 10) { !player.exists }
-        XCTAssertTrue(app.buttons["channel-Movie MKV"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["group-Continue Watching"].waitForExistence(timeout: 5))
+
+        open("Movie MKV")
+        XCTAssertGreaterThan(seconds(), 50, "didn't resume")
     }
 
     func testMP4Plays() {
@@ -119,11 +132,54 @@ final class PlaybackUITests: XCTestCase {
         XCTAssertEqual(status.last, "1×")
     }
 
+    func testLiveShowsGuideAndSwitchesChannel() {
+        XCTAssertTrue(app.buttons["channel-Live TS"].waitForExistence(timeout: 30))
+        open("Live TS")
+        remote.press(.right)
+        waitUntil("second channel appears", timeout: 5) { app.staticTexts["Live Two"].exists }
+        waitUntil("second channel plays") { status.first == "Loading" }
+        waitUntil("second channel plays") { status.first == "Playing" }
+        remote.press(.left)
+        waitUntil("guide shows", timeout: 5) { app.staticTexts["Now: Evening News"].exists }
+        capture("guide")
+    }
+
+    func testNextEpisodePlaysAutomatically() { checkNextEpisode(after: "Demo Show S01E01") }
+
+    func testNextTurkishEpisodePlaysAutomatically() { checkNextEpisode(after: "Çırak Bölüm 1") }
+
+    func testTurkishInterface() {
+        app.terminate()
+        app.launchArguments += ["-AppleLanguages", "(tr)", "-AppleLocale", "tr_TR"]
+        app.launch()
+        XCTAssertTrue(app.buttons["group-Tümü"].waitForExistence(timeout: 30), app.debugDescription)
+        XCTAssertTrue(app.buttons["channel-Çırak Bölüm 1"].exists)
+        capture("turkish")
+    }
+
+    private func checkNextEpisode(after title: String) {
+        open(title)
+        XCTAssertTrue(app.buttons["Play now"].waitForExistence(timeout: 30))
+        capture("next episode")
+        waitUntil("next episode plays") { status.first == "Playing" && seconds() >= 8 }
+    }
+
+    func testFavorite() {
+        let card = app.buttons["channel-Movie MP4"]
+        XCTAssertTrue(card.waitForExistence(timeout: 30))
+        focus(card)
+        remote.press(.select, forDuration: 1.5)
+        let add = app.buttons["Add to Favorites"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5), app.debugDescription)
+        remote.press(.select)
+        XCTAssertTrue(app.buttons["group-Favorites"].waitForExistence(timeout: 5))
+        capture("favorite")
+    }
+
     func testBrokenStreamShowsError() {
         let card = app.buttons["channel-Broken"]
         XCTAssertTrue(card.waitForExistence(timeout: 30))
-        for _ in 0..<6 where !anyCardFocused() { remote.press(.down); usleep(400_000) }
-        for _ in 0..<6 where !card.hasFocus { remote.press(.right); usleep(300_000) }
+        focus(card)
         remote.press(.select)
         XCTAssertTrue(app.buttons["Try again"].waitForExistence(timeout: 40))
         capture("error")
@@ -137,11 +193,11 @@ final class PlaybackUITests: XCTestCase {
         XCTAssertTrue(search.hasFocus, app.debugDescription)
         remote.press(.select)
         sleep(2)
-        app.typeText("mkv")
+        app.typeText("cirak")
         capture("search keyboard")
         remote.press(.menu)
         waitUntil("search filters", timeout: 15) {
-            app.buttons["channel-Movie MKV"].exists && !app.buttons["channel-Movie MP4"].exists
+            app.buttons["channel-Çırak Bölüm 1"].exists && !app.buttons["channel-Movie MP4"].exists
         }
         capture("search results")
     }

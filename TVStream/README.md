@@ -12,7 +12,12 @@ No App Store, no paid developer account.
 - Falls back to `#EXTGRP` for the group, and to `tvg-name` when the display name is empty
 - Skips `#EXTVLCOPT` and `#KODIPROP` directives
 - Group filter chips plus a focus-driven channel grid
-- Channel and video search
+- Channel and video search that ignores accents ("cirak" finds "Çırak")
+- Favorites (hold select on a channel), recently watched, and Continue Watching
+- Now and next programme titles when the playlist links an XMLTV guide
+- Plays the next episode automatically (`S01E02`, `Bölüm 2`, `2. Sezon 3. Bölüm`)
+- Opens from the last saved playlist, then refreshes it
+- English and Turkish interface; reads UTF-8 and Windows-1254 playlists
 - Full-screen playback through VLC
 - Playback speed from 0.5× to 4× for videos
 - Audio track and subtitle selection with language memory
@@ -31,7 +36,7 @@ MPEG-TS, MKV or AVI, which is most of what IPTV playlists contain.
 | Remote | Action |
 |---|---|
 | Play/Pause or click | Pause and resume |
-| Left / Right | Skip 10 seconds in videos; hold to go faster |
+| Left / Right | Videos: skip 10 seconds, hold to go faster. Live: change channel |
 | Up / Down, or swipe | Speed, audio and subtitles |
 | Back | Close the options, then leave the player |
 

@@ -106,7 +106,15 @@ jobs:
             -destination "id=$UDID" \
             -derivedDataPath build \
             -resultBundlePath "$RUNNER_TEMP/results.xcresult" \
-            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$RUNNER_TEMP/test.log"
+
+      - name: Summarize results
+        if: always()
+        run: |
+          grep -E "error:|Test Case .*(passed|failed)|MEASURED_SPEED|Testing failed|crash" "$RUNNER_TEMP/test.log" \
+            | cut -c1-1500 | awk '!seen[$0]++' | head -60 > "$RUNNER_TEMP/summary.txt" || true
+          tail -c 1500 "$RUNNER_TEMP/serve.log" >> "$RUNNER_TEMP/summary.txt" || true
+          echo "::notice title=UI tests::$(sed -e 's/%/%25/g' "$RUNNER_TEMP/summary.txt" | awk '{printf "%s%%0A", $0}')"
 
       - name: Extract screenshots
         if: always()

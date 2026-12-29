@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RootView: View {
     @EnvironmentObject private var store: PlaylistStore
+    @EnvironmentObject private var guide: GuideStore
     @State private var showSettings = false
 
     var body: some View {
@@ -28,9 +29,10 @@ struct RootView: View {
             }
         }
         .task {
-            if store.channels.isEmpty, !store.playlistURL.isEmpty {
-                await store.load()
-            }
+            if store.channels.isEmpty { await store.loadAtLaunch() }
+        }
+        .task(id: store.revision) {
+            await guide.load(url: store.guideURL, channels: store.channels)
         }
     }
 }

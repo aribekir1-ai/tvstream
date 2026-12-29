@@ -9,7 +9,7 @@ struct MediaTrack: Identifiable, Hashable {
 
     init(id: Int32, name: String) {
         self.id = id
-        displayName = name.isEmpty ? "Track \(id)" : name
+        displayName = name.isEmpty ? String(localized: "Track \(Int(id))") : name
         if let open = name.lastIndex(of: "["),
            let close = name.lastIndex(of: "]"),
            open < close {

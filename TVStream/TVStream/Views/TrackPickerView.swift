@@ -38,7 +38,7 @@ struct TrackPickerView: View {
                 }
 
                 section("Subtitles") {
-                    option("Off", id: "sub--1", isSelected: model.selectedSubtitleID < 0) {
+                    option(String(localized: "Off"), id: "sub--1", isSelected: model.selectedSubtitleID < 0) {
                         model.selectSubtitle(nil)
                     }
                     ForEach(model.subtitleTracks) { track in
@@ -62,7 +62,7 @@ struct TrackPickerView: View {
     private func audioID(_ track: MediaTrack) -> String { "audio-\(track.id)" }
 
     private func section<Content: View>(
-        _ title: String,
+        _ title: LocalizedStringKey,
         @ViewBuilder content: () -> Content
     ) -> some View {
         VStack(alignment: .leading, spacing: 8) {

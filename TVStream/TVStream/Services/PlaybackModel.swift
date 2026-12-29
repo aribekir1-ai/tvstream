@@ -37,6 +37,7 @@ final class PlaybackModel: NSObject, ObservableObject {
     private var hint = StreamHint.unknown
     private var hasStarted = false
     private var reconnects = 0
+    private var resumeAt = 0
     private var pendingSeek: Int?
     private var audioPreferenceApplied = false
     private var subtitlePreferenceApplied = false
@@ -53,9 +54,13 @@ final class PlaybackModel: NSObject, ObservableObject {
 
     // MARK: - Loading
 
-    func start(url: URL, in view: UIView) {
+    func attach(to view: UIView) {
         player.drawable = view
+    }
+
+    func load(url: URL, resumeAt milliseconds: Int = 0) {
         self.url = url
+        resumeAt = milliseconds
         hint = StreamHint(url: url)
         reconnects = 0
         open()
@@ -63,6 +68,7 @@ final class PlaybackModel: NSObject, ObservableObject {
 
     func retry() {
         reconnects = 0
+        if isVideo { resumeAt = max(resumeAt, position) }
         open()
     }
 
@@ -83,6 +89,9 @@ final class PlaybackModel: NSObject, ObservableObject {
         let media = VLCMedia(url: url)
         media.addOption(":network-caching=2000")
         media.addOption(":http-reconnect")
+        // Used for subtitles that aren't UTF-8; covers Turkish and Western European text.
+        media.addOption(":subsdec-encoding=Windows-1254")
+        if resumeAt > 0 { media.addOption(":start-time=\(resumeAt / 1000)") }
         player.media = media
         player.play()
         UIApplication.shared.isIdleTimerDisabled = true
@@ -91,7 +100,7 @@ final class PlaybackModel: NSObject, ObservableObject {
         watchdog = Task { [weak self] in
             try? await Task.sleep(for: Self.startTimeout)
             guard !Task.isCancelled, let self, !self.hasStarted else { return }
-            self.fail("The stream didn't respond.")
+            self.fail(String(localized: "The stream didn't respond."))
         }
     }
 
@@ -136,6 +145,7 @@ final class PlaybackModel: NSObject, ObservableObject {
             player.play()
             phase = .playing
         case .ended:
+            resumeAt = 0
             open()
         case .loading, .failed:
             break
@@ -257,14 +267,14 @@ final class PlaybackModel: NSObject, ObservableObject {
         guard !hasFailed else { return }
         switch state {
         case .error:
-            streamDropped("This stream can't be played.")
+            streamDropped(String(localized: "This stream can't be played."))
         case .ended:
             if hasStarted, isVideo {
                 phase = .ended
                 isBuffering = false
                 UIApplication.shared.isIdleTimerDisabled = false
             } else {
-                streamDropped("The stream ended or isn't available.")
+                streamDropped(String(localized: "The stream ended or isn't available."))
             }
         case .opening, .buffering:
             if phase == .playing { isBuffering = true }
@@ -280,7 +290,7 @@ final class PlaybackModel: NSObject, ObservableObject {
 
     /// Live streams drop often, so try again before showing an error.
     private func streamDropped(_ message: String) {
-        guard hasStarted, !isVideo, reconnects < Self.maxReconnects else {
+        guard hasStarted || reconnects > 0, !isVideo, reconnects < Self.maxReconnects else {
             fail(message)
             return
         }

@@ -5,6 +5,7 @@ enum M3UParser {
         var name: String
         var group: String
         var logo: URL?
+        var guideID: String?
     }
 
     private static let streamSchemes: Set<String> = ["http", "https", "rtmp", "rtsp", "udp", "rtp"]
@@ -41,7 +42,8 @@ enum M3UParser {
                         name: info.name,
                         url: url,
                         group: info.group,
-                        logo: info.logo
+                        logo: info.logo,
+                        guideID: info.guideID
                     )
                 )
                 pending = nil
@@ -49,6 +51,17 @@ enum M3UParser {
         }
 
         return channels
+    }
+
+    /// The XMLTV guide link from the `#EXTM3U` header, if there is one.
+    static func guideURL(in text: String) -> URL? {
+        guard let header = text.split(whereSeparator: \.isNewline).first(where: { $0.contains("#EXTM3U") })
+        else { return nil }
+        let attributes = parseAttributes(String(header))
+        let value = attributes["x-tvg-url"] ?? attributes["url-tvg"]
+        // Some playlists list several guides; the first is the main one.
+        return value?.split(separator: ",").first
+            .flatMap { URL(string: $0.trimmingCharacters(in: .whitespaces)) }
     }
 
     private static func streamURL(from line: String) -> URL? {
@@ -108,7 +121,9 @@ enum M3UParser {
 
         let logo = attributes["tvg-logo"].flatMap { $0.isEmpty ? nil : URL(string: $0) }
 
-        return Pending(name: resolvedName, group: resolvedGroup, logo: logo)
+        let guideID = attributes["tvg-id"].flatMap { $0.isEmpty ? nil : $0.lowercased() }
+
+        return Pending(name: resolvedName, group: resolvedGroup, logo: logo, guideID: guideID)
     }
 
     private static func parseAttributes(_ text: String) -> [String: String] {

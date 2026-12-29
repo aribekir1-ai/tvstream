@@ -6,6 +6,8 @@ struct Channel: Identifiable, Hashable {
     let url: URL
     let group: String
     let logo: URL?
+    /// Lowercased `tvg-id`, which links the channel to the TV guide.
+    let guideID: String?
 
     static func makeID(name: String, url: String) -> String {
         "\(name)|\(url)"
