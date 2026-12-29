@@ -188,8 +188,11 @@ final class PlaybackUITests: XCTestCase {
     func testSearchFiltersChannels() {
         let search = app.textFields["search"]
         XCTAssertTrue(search.waitForExistence(timeout: 30))
-        for _ in 0..<6 where !search.hasFocus { remote.press(.up); usleep(300_000) }
-        for _ in 0..<4 where !search.hasFocus { remote.press(.left); usleep(300_000) }
+        // The Playlist button above the search bar can have focus first.
+        for _ in 0..<8 where !search.hasFocus {
+            remote.press(app.buttons["Playlist"].hasFocus ? .down : .up)
+            usleep(500_000)
+        }
         XCTAssertTrue(search.hasFocus, app.debugDescription)
         remote.press(.select)
         sleep(2)
