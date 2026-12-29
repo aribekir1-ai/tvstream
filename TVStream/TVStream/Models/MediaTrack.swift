@@ -1,27 +1,22 @@
-import AVFoundation
+import Foundation
 
 struct MediaTrack: Identifiable, Hashable {
-    let id: String
+    /// VLC's track index.
+    let id: Int32
     let displayName: String
+    /// Language as VLC reports it, e.g. "English" from "Track 1 - [English]".
     let languageCode: String?
-    let isForced: Bool
-    let isClosedCaption: Bool
 
-    init?(option: AVMediaSelectionOption) {
-        let tag = option.extendedLanguageTag ?? option.locale?.identifier
-        let name = option.displayName
-        guard !name.isEmpty || tag != nil else { return nil }
-
-        displayName = name.isEmpty ? (tag ?? "Unknown") : name
-        languageCode = tag
-        isForced = option.hasMediaCharacteristic(.containsOnlyForcedSubtitles)
-        isClosedCaption = option.mediaType == .closedCaption
-        id = [
-            displayName,
-            tag ?? "",
-            isForced ? "forced" : "",
-            isClosedCaption ? "cc" : ""
-        ].joined(separator: "|")
+    init(id: Int32, name: String) {
+        self.id = id
+        displayName = name.isEmpty ? "Track \(id)" : name
+        if let open = name.lastIndex(of: "["),
+           let close = name.lastIndex(of: "]"),
+           open < close {
+            languageCode = String(name[name.index(after: open)..<close])
+        } else {
+            languageCode = nil
+        }
     }
 }
 

@@ -1,7 +1,7 @@
 # TVStream
 
 A native tvOS IPTV player. Point it at an M3U/M3U8 playlist URL and it lists the
-channels by group and plays them with AVPlayer.
+channels by group and plays them with VLC.
 
 No App Store, no paid developer account.
 
@@ -12,8 +12,9 @@ No App Store, no paid developer account.
 - Falls back to `#EXTGRP` for the group, and to `tvg-name` when the display name is empty
 - Skips `#EXTVLCOPT` and `#KODIPROP` directives
 - Group filter chips plus a focus-driven channel grid
-- Full-screen playback through `AVPlayerViewController`
-- Playback speed from 0.5× to 4× in the native transport bar
+- Channel and video search
+- Full-screen playback through VLC
+- Playback speed from 0.5× to 4× for videos
 - Audio track and subtitle selection with language memory
 - SRT to WebVTT conversion for sidecar subtitle files
 - Remembers the playlist URL, the last speed, and the preferred languages
@@ -21,40 +22,23 @@ No App Store, no paid developer account.
 `Info.plist` sets `NSAllowsArbitraryLoads` because IPTV playlists and streams are
 frequently plain `http://`. Remove it if every source you use is HTTPS.
 
-## Playback speed
+## Playback
 
-Speeds are 0.5×, 1×, 1.5×, 2×, 3× and 4×, exposed through
-`AVPlayerViewController.speeds` so they appear in the native tvOS transport bar.
-Swipe down during playback and pick a speed. A badge in the top-right corner shows
-the active rate, and the choice persists across launches.
+Streams play through [VLCKit](https://code.videolan.org/videolan/VLCKit) (LGPL-2.1),
+added as the Swift package `tylerjonesio/vlckit-spm` 3.6.0. AVPlayer can't open raw
+MPEG-TS, MKV or AVI, which is most of what IPTV playlists contain.
 
-Two constraints come from AVFoundation, not from this app:
+| Remote | Action |
+|---|---|
+| Play/Pause or click | Pause and resume |
+| Left / Right | Skip 10 seconds in videos; hold to go faster |
+| Up / Down, or swipe | Speed, audio and subtitles |
+| Back | Close the options, then leave the player |
 
-- Rates above 2× require `AVPlayerItem.canPlayFastForward`. Live HLS streams
-  report `false`, so those are limited to 2× and the 3×/4× entries are withheld
-  rather than shown and ignored.
-- Audio is dropped above 2×. AVFoundation plays pitch-corrected audio up to 2×
-  only, so 3× and 4× are effectively silent.
-
-Any rate that is not one of the six offered values snaps to the nearest one, so
-the badge can never disagree with the transport bar.
-
-## Audio and subtitles
-
-Tap the captions button in the top-right corner during playback to open the track
-picker. It lists every audio track and every subtitle track the stream advertises,
-with the language tag, `forced` and `CC` markers, and an explicit **Off** entry for
-subtitles. A `CC` badge appears in the corner whenever subtitles are active.
-
-Tracks are read from `AVMediaSelectionGroup` for the `.audible` and `.legible`
-characteristics, so this covers HLS alternate audio renditions and embedded WebVTT
-subtitles. `appliesMediaSelectionCriteriaAutomatically` is turned off so an explicit
-choice is not overridden by the system.
-
-The chosen audio and subtitle languages are stored and re-applied to the next
-channel automatically. Matching is exact first (`en-US`), then by base language
-(`en` matches `en-GB`), and tags are normalised so `en_US` and `en-US` are the same.
-Choosing **Off** is remembered too, so subtitles stay off until you turn them back on.
+Speeds are 0.5×, 1×, 1.25×, 1.5×, 2×, 3× and 4×, for videos only; live channels always
+play at 1×. A stream is a video if its URL has `/movie/`, `/series/` or a video file
+extension, or if it reports a length, unless its URL has `/live/`. The chosen speed,
+audio language and subtitle language are remembered.
 
 `SubtitleConverter` turns SRT into WebVTT: it drops the numeric cue index, converts
 `00:00:01,000` to `00:00:01.000`, normalises CRLF, and passes existing WebVTT
@@ -76,6 +60,7 @@ TVStream/
   Views/RootView.swift
   Views/ChannelGridView.swift
   Views/PlayerView.swift
+  Views/RemoteInputView.swift  Siri Remote handling
   Views/TrackPickerView.swift
   Views/SettingsView.swift
 tools/verify-m3u.mjs         Parser test harness (Node)
@@ -105,8 +90,7 @@ unlimited for public repositories, and the image ships with Xcode preinstalled.
 Push the repo to GitHub, then either push to `main` or run the workflow manually
 from the Actions tab. The `TVStream-ipa` artifact appears on the run summary.
 
-The workflow builds with `-target` rather than `-scheme` so it does not depend on a
-shared scheme file, and passes `CODE_SIGNING_ALLOWED=NO` so no certificate is
+It also plays test streams in the Apple TV simulator (`TVStreamUITests`). The build passes `CODE_SIGNING_ALLOWED=NO` so no certificate is
 needed. It also runs all four Node harnesses first and refuses to build if any fail.
 
 Download the artifact and hand it to atvloadly, which signs it with your Apple ID
@@ -178,25 +162,11 @@ and can be sideloaded the same way:
 | [HiPlayer](https://github.com/iiiyu/Apple-TV-Player) | MIT | M3U/M3U8 plus EPG |
 | [Lume](https://github.com/bilipp/Lume) | AGPL-3.0 | Xtream + M3U, EPG, catch-up, DVR |
 
-## Verification status
+## Tests
 
-`tools/verify-m3u.mjs` exercises the parsing rules against 12 real-world playlist
-shapes and passes 12/12. `tools/verify-speed.mjs` covers the speed clamping and
-labelling rules and passes 12/12. `tools/verify-subtitles.mjs` covers SRT to WebVTT
-conversion and language matching and passes 17/17. `tools/verify-pbxproj.mjs`
-checks the project file's structure and passes 8/8. All four run on any machine
-with Node.
-
-None of them prove the app builds or runs. That requires Xcode on macOS, which is
-not available on the machine this was written on, so the Swift has never been
-compiled and the UI has never been seen.
-
-```bash
-node tools/verify-m3u.mjs
-node tools/verify-speed.mjs
-node tools/verify-subtitles.mjs
-node tools/verify-pbxproj.mjs
-```
+The Node scripts in `tools/` check JavaScript copies of the parsing, speed and subtitle
+rules, plus the project file. `TVStreamUITests` runs in CI: it drives the real app with
+the remote against MKV, MP4 and live MPEG-TS streams from `tools/serve-test-media.sh`.
 
 ## Legal
 

@@ -2,7 +2,7 @@ name: Build TVStream
 
 on:
   push:
-    branches: [main]
+    branches: ["**"]
     paths:
       - "TVStream/**"
       - ".github/workflows/build-tvstream.yml"
@@ -48,10 +48,10 @@ jobs:
           set -o pipefail
           xcodebuild \
             -project TVStream.xcodeproj \
-            -target TVStream \
+            -scheme TVStream \
             -configuration Release \
-            -sdk appletvos \
-            SYMROOT="$PWD/build" \
+            -destination "generic/platform=tvOS" \
+            -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
@@ -61,7 +61,7 @@ jobs:
       - name: Package ipa
         working-directory: TVStream
         run: |
-          APP="build/Release-appletvos/TVStream.app"
+          APP="build/Build/Products/Release-appletvos/TVStream.app"
           test -d "$APP" || { echo "app bundle missing at $APP"; ls -R build | head -50; exit 1; }
           rm -rf Payload TVStream.ipa
           mkdir -p Payload
@@ -76,3 +76,45 @@ jobs:
           path: TVStream/TVStream.ipa
           if-no-files-found: error
           retention-days: 30
+
+  ui-test:
+    name: Play test streams in the simulator
+    needs: verify
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Serve test streams
+        working-directory: TVStream
+        run: |
+          which ffmpeg || brew install --quiet ffmpeg
+          nohup bash tools/serve-test-media.sh > "$RUNNER_TEMP/serve.log" 2>&1 &
+          for _ in $(seq 90); do curl -sf http://localhost:8000/list.m3u && exit 0; sleep 2; done
+          cat "$RUNNER_TEMP/serve.log"; exit 1
+
+      - name: Run UI tests
+        working-directory: TVStream
+        run: |
+          set -o pipefail
+          UDID=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("tvOS")) | .value[]] | last | .udid')
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcodebuild test \
+            -project TVStream.xcodeproj \
+            -scheme TVStream \
+            -destination "id=$UDID" \
+            -derivedDataPath build \
+            -resultBundlePath "$RUNNER_TEMP/results.xcresult" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Extract screenshots
+        if: always()
+        run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/results.xcresult" --output-path "$RUNNER_TEMP/screenshots" || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-test-screenshots
+          path: ${{ runner.temp }}/screenshots
+          retention-days: 7

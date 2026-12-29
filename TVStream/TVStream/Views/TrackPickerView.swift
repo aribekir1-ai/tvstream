@@ -1,125 +1,99 @@
 import SwiftUI
 
+/// Speed, audio and subtitle options shown over the video.
 struct TrackPickerView: View {
     @ObservedObject var model: PlaybackModel
-    @Environment(\.dismiss) private var dismiss
+    @FocusState private var focused: String?
+
+    private var initialFocus: String {
+        model.isVideo ? speedID(model.selectedRate) : (model.audioTracks.first.map(audioID) ?? "sub--1")
+    }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 50) {
-                header
-
-                if model.isLoadingTracks {
-                    ProgressView("Reading tracks…")
-                } else {
-                    audioSection
-                    subtitleSection
-                }
-            }
-            .padding(80)
-            .frame(maxWidth: 1100, alignment: .leading)
-        }
-    }
-
-    private var header: some View {
-        HStack {
-            Text("Audio & Subtitles")
-                .font(.title2)
+        VStack {
             Spacer()
-            Button("Done") { dismiss() }
-        }
-    }
+            VStack(alignment: .leading, spacing: 30) {
+                if model.isVideo {
+                    section("Speed") {
+                        ForEach(PlaybackModel.speeds, id: \.self) { rate in
+                            option(
+                                PlaybackModel.label(for: rate),
+                                id: speedID(rate),
+                                isSelected: model.selectedRate == rate
+                            ) { model.apply(rate: rate) }
+                        }
+                    }
+                }
 
-    private var audioSection: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            Text("Audio")
-                .font(.headline)
-                .foregroundStyle(.secondary)
+                if !model.audioTracks.isEmpty {
+                    section("Audio") {
+                        ForEach(model.audioTracks) { track in
+                            option(
+                                track.displayName,
+                                id: audioID(track),
+                                isSelected: model.selectedAudioID == track.id
+                            ) { model.selectAudio(track) }
+                        }
+                    }
+                }
 
-            if model.audioTracks.isEmpty {
-                Text("This stream has a single audio track.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            } else {
-                ForEach(model.audioTracks) { track in
-                    row(
-                        title: track.displayName,
-                        detail: detail(for: track),
-                        isSelected: model.selectedAudioID == track.id
-                    ) {
-                        model.selectAudio(track)
+                section("Subtitles") {
+                    option("Off", id: "sub--1", isSelected: model.selectedSubtitleID < 0) {
+                        model.selectSubtitle(nil)
+                    }
+                    ForEach(model.subtitleTracks) { track in
+                        option(
+                            track.displayName,
+                            id: "sub-\(track.id)",
+                            isSelected: model.selectedSubtitleID == track.id
+                        ) { model.selectSubtitle(track) }
                     }
                 }
             }
+            .padding(.vertical, 50)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.black.opacity(0.85))
         }
+        .defaultFocus($focused, initialFocus)
+        .onAppear { focused = initialFocus }
     }
 
-    private var subtitleSection: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            Text("Subtitles")
+    private func speedID(_ rate: Float) -> String { "speed-\(PlaybackModel.label(for: rate))" }
+    private func audioID(_ track: MediaTrack) -> String { "audio-\(track.id)" }
+
+    private func section<Content: View>(
+        _ title: String,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
                 .font(.headline)
                 .foregroundStyle(.secondary)
-
-            if model.subtitleTracks.isEmpty {
-                Text("This stream has no subtitle tracks.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            } else {
-                row(
-                    title: "Off",
-                    detail: nil,
-                    isSelected: model.selectedSubtitleID == nil
-                ) {
-                    model.selectSubtitle(nil)
-                }
-
-                ForEach(model.subtitleTracks) { track in
-                    row(
-                        title: track.displayName,
-                        detail: detail(for: track),
-                        isSelected: model.selectedSubtitleID == track.id
-                    ) {
-                        model.selectSubtitle(track)
-                    }
-                }
+                .padding(.horizontal, 90)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 24) { content() }
+                    .padding(.horizontal, 90)
+                    .padding(.vertical, 16)
             }
+            .focusSection()
         }
     }
 
-    private func detail(for track: MediaTrack) -> String? {
-        var parts: [String] = []
-        if let language = track.languageCode { parts.append(language) }
-        if track.isForced { parts.append("forced") }
-        if track.isClosedCaption { parts.append("CC") }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
-    }
-
-    private func row(
-        title: String,
-        detail: String?,
+    private func option(
+        _ title: String,
+        id: String,
         isSelected: Bool,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            HStack(spacing: 20) {
-                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title)
-                    if let detail {
-                        Text(detail)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-
-                Spacer()
+            HStack(spacing: 12) {
+                if isSelected { Image(systemName: "checkmark") }
+                Text(title)
             }
-            .padding(.vertical, 12)
-            .padding(.horizontal, 20)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .font(.callout)
         }
-        .buttonStyle(.card)
+        .focused($focused, equals: id)
+        .accessibilityIdentifier(id)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

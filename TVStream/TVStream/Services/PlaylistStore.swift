@@ -5,6 +5,8 @@ import Foundation
 final class PlaylistStore: ObservableObject {
     @Published private(set) var channels: [Channel] = []
     @Published private(set) var groups: [String] = []
+    /// Changes with every loaded playlist, so views can refilter cheaply.
+    @Published private(set) var revision = 0
     @Published private(set) var isLoading = false
     @Published private(set) var errorMessage: String?
     @Published var playlistURL: String {
@@ -51,6 +53,7 @@ final class PlaylistStore: ObservableObject {
 
             channels = parsed
             groups = Array(Set(parsed.map(\.group))).sorted()
+            revision += 1
         } catch {
             errorMessage = error.localizedDescription
         }

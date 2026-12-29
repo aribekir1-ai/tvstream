@@ -3,38 +3,94 @@ import SwiftUI
 struct ChannelGridView: View {
     @EnvironmentObject private var store: PlaylistStore
     @State private var selectedGroup = ChannelGridView.allGroups
+    @State private var query = ""
+    /// nil until the first filter pass finishes.
+    @State private var visibleChannels: [Channel]?
 
     static let allGroups = "All"
 
-    private var filteredChannels: [Channel] {
-        guard selectedGroup != Self.allGroups else { return store.channels }
-        return store.channels.filter { $0.group == selectedGroup }
+    private struct FilterKey: Equatable {
+        let query: String
+        let group: String
+        let revision: Int
     }
 
     private let columns = [GridItem(.adaptive(minimum: 280), spacing: 40)]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 30) {
+            searchBar
+
             if store.groups.count > 1 {
                 groupPicker
             }
 
-            ScrollView {
-                LazyVGrid(columns: columns, spacing: 40) {
-                    ForEach(filteredChannels) { channel in
-                        NavigationLink(value: channel) {
-                            ChannelCard(channel: channel)
-                        }
-                        .buttonStyle(.card)
-                    }
-                }
-                .padding(.horizontal, 60)
-                .padding(.vertical, 20)
+            if let visibleChannels, visibleChannels.isEmpty {
+                Text("No channels match your search.")
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                grid
             }
         }
         .navigationDestination(for: Channel.self) { channel in
             PlayerView(channel: channel)
         }
+        .onChange(of: store.revision) {
+            if !store.groups.contains(selectedGroup) { selectedGroup = Self.allGroups }
+        }
+        .task(id: FilterKey(query: query, group: selectedGroup, revision: store.revision)) {
+            let channels = store.channels
+            let group = selectedGroup == Self.allGroups ? nil : selectedGroup
+            let query = query
+            // Off the main thread: playlists can hold tens of thousands of entries.
+            let result = await Task.detached {
+                Self.filter(channels, query: query, group: group)
+            }.value
+            if !Task.isCancelled { visibleChannels = result }
+        }
+    }
+
+    /// Every word must appear in the channel name, ignoring case and accents.
+    nonisolated static func filter(_ channels: [Channel], query: String, group: String?) -> [Channel] {
+        let words = query.split(whereSeparator: \.isWhitespace)
+        guard !words.isEmpty || group != nil else { return channels }
+        return channels.filter { channel in
+            (group == nil || channel.group == group)
+                && words.allSatisfy { channel.name.localizedStandardContains($0) }
+        }
+    }
+
+    private var searchBar: some View {
+        HStack(spacing: 30) {
+            TextField("Search channels and videos", text: $query)
+                .autocorrectionDisabled()
+                .frame(maxWidth: 900)
+                .accessibilityIdentifier("search")
+            if !query.isEmpty {
+                Button("Clear") { query = "" }
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 60)
+        .focusSection()
+    }
+
+    private var grid: some View {
+        ScrollView {
+            LazyVGrid(columns: columns, spacing: 40) {
+                ForEach(visibleChannels ?? []) { channel in
+                    NavigationLink(value: channel) {
+                        ChannelCard(channel: channel)
+                    }
+                    .buttonStyle(.card)
+                    .accessibilityIdentifier("channel-\(channel.name)")
+                }
+            }
+            .padding(.horizontal, 60)
+            .padding(.vertical, 20)
+        }
+        .focusSection()
     }
 
     private var groupPicker: some View {
@@ -46,7 +102,9 @@ struct ChannelGridView: View {
                 }
             }
             .padding(.horizontal, 60)
+            .padding(.vertical, 16)
         }
+        .focusSection()
     }
 
     private func groupChip(_ title: String) -> some View {

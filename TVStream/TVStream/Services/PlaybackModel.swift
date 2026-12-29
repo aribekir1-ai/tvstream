@@ -1,206 +1,328 @@
-import AVFoundation
 import SwiftUI
+import UIKit
+import VLCKitSPM
 
+/// Drives a VLC player. VLC is used instead of AVPlayer because IPTV playlists are
+/// mostly raw MPEG-TS, MKV and AVI, none of which AVPlayer can open.
 @MainActor
-final class PlaybackModel: ObservableObject {
-    static let speeds: [Float] = [0.5, 1.0, 1.5, 2.0, 3.0, 4.0]
-    static let maxRateWithoutFastForward: Float = 2.0
+final class PlaybackModel: NSObject, ObservableObject {
+    enum Phase: Equatable {
+        case loading, playing, paused, ended
+        case failed(String)
+    }
+
+    static let speeds: [Float] = [0.5, 1.0, 1.25, 1.5, 2.0, 3.0, 4.0]
     static let subtitlesOff = "off"
 
     private static let preferredRateKey = "preferredRate"
     private static let preferredAudioKey = "preferredAudioLanguage"
     private static let preferredSubtitleKey = "preferredSubtitleLanguage"
+    private static let startTimeout: Duration = .seconds(30)
+    private static let maxReconnects = 3
 
+    @Published private(set) var phase: Phase = .loading
+    @Published private(set) var isBuffering = false
+    /// Milliseconds.
+    @Published private(set) var position = 0
+    @Published private(set) var duration = 0
+    /// Speed chosen for videos. Live streams always play at 1×.
     @Published private(set) var selectedRate: Float
-    @Published private(set) var canExceedDoubleSpeed = true
     @Published private(set) var audioTracks: [MediaTrack] = []
     @Published private(set) var subtitleTracks: [MediaTrack] = []
-    @Published private(set) var selectedAudioID: String?
-    @Published private(set) var selectedSubtitleID: String?
-    @Published private(set) var isLoadingTracks = false
+    @Published private(set) var selectedAudioID: Int32 = -1
+    @Published private(set) var selectedSubtitleID: Int32 = -1
 
-    let player = AVPlayer()
+    private let player = VLCMediaPlayer()
+    private var url: URL?
+    private var hint = StreamHint.unknown
+    private var hasStarted = false
+    private var reconnects = 0
+    private var pendingSeek: Int?
+    private var audioPreferenceApplied = false
+    private var subtitlePreferenceApplied = false
+    private var seekTask: Task<Void, Never>?
+    private var watchdog: Task<Void, Never>?
+    private var reconnectTask: Task<Void, Never>?
 
-    private var rateObservation: NSKeyValueObservation?
-    private var itemObservation: NSKeyValueObservation?
-    private var legibleGroup: AVMediaSelectionGroup?
-    private var audibleGroup: AVMediaSelectionGroup?
-    private var trackTask: Task<Void, Never>?
-
-    init() {
+    override init() {
         let stored = UserDefaults.standard.float(forKey: Self.preferredRateKey)
-        selectedRate = Self.clamp(stored > 0 ? stored : 1.0, canFastForward: true)
+        selectedRate = Self.clamp(stored > 0 ? stored : 1.0)
+        super.init()
+        player.delegate = self
+    }
 
-        rateObservation = player.observe(\.rate, options: [.new]) { [weak self] player, _ in
-            let observed = player.rate
-            Task { @MainActor in
-                guard let self, observed > 0 else { return }
-                guard abs(observed - self.selectedRate) > 0.01 else { return }
-                self.selectedRate = Self.clamp(observed, canFastForward: self.canExceedDoubleSpeed)
-                UserDefaults.standard.set(self.selectedRate, forKey: Self.preferredRateKey)
-            }
+    // MARK: - Loading
+
+    func start(url: URL, in view: UIView) {
+        player.drawable = view
+        self.url = url
+        hint = StreamHint(url: url)
+        reconnects = 0
+        open()
+    }
+
+    func retry() {
+        reconnects = 0
+        open()
+    }
+
+    private func open() {
+        guard let url else { return }
+        reconnectTask?.cancel()
+        seekTask?.cancel()
+        pendingSeek = nil
+        hasStarted = false
+        audioPreferenceApplied = false
+        subtitlePreferenceApplied = false
+        audioTracks = []
+        subtitleTracks = []
+        position = 0
+        duration = 0
+        phase = .loading
+
+        let media = VLCMedia(url: url)
+        media.addOption(":network-caching=2000")
+        media.addOption(":http-reconnect")
+        player.media = media
+        player.play()
+        UIApplication.shared.isIdleTimerDisabled = true
+
+        watchdog?.cancel()
+        watchdog = Task { [weak self] in
+            try? await Task.sleep(for: Self.startTimeout)
+            guard !Task.isCancelled, let self, !self.hasStarted else { return }
+            self.fail("The stream didn't respond.")
+        }
+    }
+
+    func stop() {
+        player.delegate = nil
+        cancelTasks()
+        player.stop()
+        UIApplication.shared.isIdleTimerDisabled = false
+    }
+
+    private func fail(_ message: String) {
+        cancelTasks()
+        phase = .failed(message)
+        isBuffering = false
+        player.stop()
+        UIApplication.shared.isIdleTimerDisabled = false
+    }
+
+    private func cancelTasks() {
+        watchdog?.cancel()
+        reconnectTask?.cancel()
+        seekTask?.cancel()
+    }
+
+    // MARK: - Transport
+
+    /// True for on-demand titles, false for live channels.
+    var isVideo: Bool {
+        switch hint {
+        case .video: return true
+        case .live: return false
+        case .unknown: return duration > 0
+        }
+    }
+
+    func togglePause() {
+        switch phase {
+        case .playing:
+            player.pause()
+            phase = .paused
+        case .paused:
+            player.play()
+            phase = .playing
+        case .ended:
+            open()
+        case .loading, .failed:
+            break
+        }
+    }
+
+    func pause() {
+        if phase == .playing { togglePause() }
+    }
+
+    /// Moves the target position at once and seeks when the presses stop, so holding
+    /// the button doesn't flood the server with requests.
+    func skip(seconds: Int) {
+        guard isVideo, duration > 0, phase == .playing || phase == .paused else { return }
+        let target = min(max((pendingSeek ?? position) + seconds * 1000, 0), max(duration - 2000, 0))
+        pendingSeek = target
+        position = target
+
+        seekTask?.cancel()
+        seekTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(450))
+            guard !Task.isCancelled, let self else { return }
+            self.player.time = VLCTime(int: Int32(clamping: target))
+            // Ignore the old position VLC still reports until the seek lands.
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !Task.isCancelled else { return }
+            self.pendingSeek = nil
         }
     }
 
     // MARK: - Speed
 
-    var availableSpeeds: [Float] {
-        Self.availableSpeeds(canFastForward: canExceedDoubleSpeed)
-    }
-
-    static func availableSpeeds(canFastForward: Bool) -> [Float] {
-        canFastForward ? speeds : speeds.filter { $0 <= maxRateWithoutFastForward }
-    }
-
-    static func clamp(_ rate: Float, canFastForward: Bool) -> Float {
-        let offered = availableSpeeds(canFastForward: canFastForward)
-        guard let lowest = offered.first, let highest = offered.last else { return 1.0 }
-        let bounded = min(max(rate, lowest), highest)
-        return offered.min { abs($0 - bounded) < abs($1 - bounded) } ?? bounded
+    static func clamp(_ rate: Float) -> Float {
+        speeds.min { abs($0 - rate) < abs($1 - rate) } ?? 1.0
     }
 
     static func label(for rate: Float) -> String {
-        let formatted = rate == rate.rounded()
-            ? String(Int(rate))
-            : String(format: "%.1f", rate)
-        return "\(formatted)×"
+        "\(String(format: "%g", rate))×"
     }
+
+    var effectiveRate: Float { isVideo ? selectedRate : 1.0 }
 
     func apply(rate: Float) {
-        let resolved = Self.clamp(rate, canFastForward: canExceedDoubleSpeed)
-        selectedRate = resolved
-        UserDefaults.standard.set(resolved, forKey: Self.preferredRateKey)
-        player.defaultRate = resolved
-        if player.rate > 0 {
-            player.rate = resolved
-        }
+        selectedRate = Self.clamp(rate)
+        UserDefaults.standard.set(selectedRate, forKey: Self.preferredRateKey)
+        syncRate()
     }
 
-    // MARK: - Loading
-
-    func load(url: URL) {
-        let item = AVPlayerItem(url: url)
-        player.appliesMediaSelectionCriteriaAutomatically = false
-        player.replaceCurrentItem(with: item)
-
-        itemObservation = item.observe(\.canPlayFastForward, options: [.initial, .new]) { [weak self] item, _ in
-            let allowed = item.canPlayFastForward
-            Task { @MainActor in
-                guard let self else { return }
-                self.canExceedDoubleSpeed = allowed
-                self.selectedRate = Self.clamp(self.selectedRate, canFastForward: allowed)
-                self.apply(rate: self.selectedRate)
-            }
-        }
-
-        apply(rate: selectedRate)
-        player.play()
-
-        trackTask?.cancel()
-        trackTask = Task { [weak self] in
-            await self?.loadTracks(for: item)
-        }
+    private func syncRate() {
+        // VLC forgets the rate whenever it opens a new input.
+        guard hasStarted, abs(player.rate - effectiveRate) > 0.01 else { return }
+        player.rate = effectiveRate
     }
 
-    private func loadTracks(for item: AVPlayerItem) async {
-        isLoadingTracks = true
-        defer { isLoadingTracks = false }
+    // MARK: - Tracks
 
-        let asset = item.asset
-        let legible = try? await asset.loadMediaSelectionGroup(for: .legible)
-        let audible = try? await asset.loadMediaSelectionGroup(for: .audible)
-
-        guard !Task.isCancelled else { return }
-
-        legibleGroup = legible
-        audibleGroup = audible
-        audioTracks = (audible?.options ?? []).compactMap { MediaTrack(option: $0) }
-        subtitleTracks = (legible?.options ?? []).compactMap { MediaTrack(option: $0) }
-
-        applyPreferences()
-    }
-
-    // MARK: - Selection
-
-    func selectAudio(_ track: MediaTrack?) {
-        guard let item = player.currentItem, let group = audibleGroup else { return }
-        guard let track else {
-            item.select(nil, in: group)
-            UserDefaults.standard.removeObject(forKey: Self.preferredAudioKey)
-            refreshSelection()
-            return
+    func selectAudio(_ track: MediaTrack) {
+        player.currentAudioTrackIndex = track.id
+        selectedAudioID = track.id
+        audioPreferenceApplied = true
+        if let language = track.languageCode {
+            UserDefaults.standard.set(language, forKey: Self.preferredAudioKey)
         }
-        guard let option = option(for: track, in: group) else { return }
-        item.select(option, in: group)
-        UserDefaults.standard.set(track.languageCode, forKey: Self.preferredAudioKey)
-        refreshSelection()
     }
 
     func selectSubtitle(_ track: MediaTrack?) {
-        guard let item = player.currentItem, let group = legibleGroup else { return }
-        guard let track else {
-            item.select(nil, in: group)
+        player.currentVideoSubTitleIndex = track?.id ?? -1
+        selectedSubtitleID = track?.id ?? -1
+        subtitlePreferenceApplied = true
+        if track == nil {
             UserDefaults.standard.set(Self.subtitlesOff, forKey: Self.preferredSubtitleKey)
-            refreshSelection()
+        } else if let language = track?.languageCode {
+            UserDefaults.standard.set(language, forKey: Self.preferredSubtitleKey)
+        }
+    }
+
+    private static func tracks(names: [Any]?, indexes: [Any]?) -> [MediaTrack] {
+        let names = names as? [String] ?? []
+        let indexes = indexes as? [NSNumber] ?? []
+        // VLC lists its own "Disable" entry as index -1.
+        return zip(names, indexes)
+            .filter { $1.int32Value >= 0 }
+            .map { MediaTrack(id: $1.int32Value, name: $0) }
+    }
+
+    func refreshTracks() {
+        audioTracks = Self.tracks(names: player.audioTrackNames, indexes: player.audioTrackIndexes)
+        subtitleTracks = Self.tracks(names: player.videoSubTitlesNames, indexes: player.videoSubTitlesIndexes)
+
+        let defaults = UserDefaults.standard
+        if !audioTracks.isEmpty, !audioPreferenceApplied {
+            audioPreferenceApplied = true
+            let preferred = defaults.string(forKey: Self.preferredAudioKey)
+            if let match = LanguageMatcher.bestMatch(in: audioTracks, preferred: preferred) {
+                player.currentAudioTrackIndex = match.id
+            }
+        }
+        if !subtitleTracks.isEmpty, !subtitlePreferenceApplied {
+            subtitlePreferenceApplied = true
+            let preferred = defaults.string(forKey: Self.preferredSubtitleKey)
+            if preferred == Self.subtitlesOff {
+                player.currentVideoSubTitleIndex = -1
+            } else if let match = LanguageMatcher.bestMatch(in: subtitleTracks, preferred: preferred) {
+                player.currentVideoSubTitleIndex = match.id
+            }
+        }
+        selectedAudioID = player.currentAudioTrackIndex
+        selectedSubtitleID = player.currentVideoSubTitleIndex
+    }
+
+    // MARK: - VLC events
+
+    private var hasFailed: Bool {
+        if case .failed = phase { return true }
+        return false
+    }
+
+    private func handle(state: VLCMediaPlayerState) {
+        guard !hasFailed else { return }
+        switch state {
+        case .error:
+            streamDropped("This stream can't be played.")
+        case .ended:
+            if hasStarted, isVideo {
+                phase = .ended
+                isBuffering = false
+                UIApplication.shared.isIdleTimerDisabled = false
+            } else {
+                streamDropped("The stream ended or isn't available.")
+            }
+        case .opening, .buffering:
+            if phase == .playing { isBuffering = true }
+        case .playing:
+            syncRate()
+            refreshTracks()
+        case .esAdded:
+            refreshTracks()
+        default:
+            break
+        }
+    }
+
+    /// Live streams drop often, so try again before showing an error.
+    private func streamDropped(_ message: String) {
+        guard hasStarted, !isVideo, reconnects < Self.maxReconnects else {
+            fail(message)
             return
         }
-        guard let option = option(for: track, in: group) else { return }
-        item.select(option, in: group)
-        UserDefaults.standard.set(track.languageCode, forKey: Self.preferredSubtitleKey)
-        refreshSelection()
-    }
-
-    private func option(for track: MediaTrack, in group: AVMediaSelectionGroup) -> AVMediaSelectionOption? {
-        group.options.first { MediaTrack(option: $0)?.id == track.id }
-    }
-
-    private func applyPreferences() {
-        guard let item = player.currentItem else { return }
-
-        if let group = audibleGroup {
-            let preferred = UserDefaults.standard.string(forKey: Self.preferredAudioKey)
-            if let match = LanguageMatcher.bestMatch(in: audioTracks, preferred: preferred),
-               let option = option(for: match, in: group) {
-                item.select(option, in: group)
-            }
-        }
-
-        if let group = legibleGroup {
-            let preferred = UserDefaults.standard.string(forKey: Self.preferredSubtitleKey)
-            if preferred == Self.subtitlesOff {
-                item.select(nil, in: group)
-            } else if let match = LanguageMatcher.bestMatch(in: subtitleTracks, preferred: preferred),
-                      let option = option(for: match, in: group) {
-                item.select(option, in: group)
-            }
-        }
-
-        refreshSelection()
-    }
-
-    private func refreshSelection() {
-        guard let item = player.currentItem else { return }
-
-        if let group = audibleGroup {
-            selectedAudioID = item.currentMediaSelection
-                .selectedMediaOption(in: group)
-                .flatMap { MediaTrack(option: $0)?.id }
-        }
-
-        if let group = legibleGroup {
-            selectedSubtitleID = item.currentMediaSelection
-                .selectedMediaOption(in: group)
-                .flatMap { MediaTrack(option: $0)?.id }
+        reconnects += 1
+        phase = .loading
+        reconnectTask?.cancel()
+        reconnectTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+            self?.open()
         }
     }
 
-    func stop() {
-        player.pause()
-        trackTask?.cancel()
-        trackTask = nil
-        rateObservation?.invalidate()
-        rateObservation = nil
-        itemObservation?.invalidate()
-        itemObservation = nil
+    private func handleTimeChange() {
+        guard !hasFailed, phase != .ended else { return }
+        let time = Int(player.time.intValue)
+
+        // A time event means frames are really being shown.
+        if !hasStarted, time > 0 {
+            hasStarted = true
+            watchdog?.cancel()
+            phase = .playing
+            refreshTracks()
+        }
+        guard hasStarted else { return }
+
+        isBuffering = false
+        if time > 60_000 { reconnects = 0 }
+        let length = Int(player.media?.length.intValue ?? 0)
+        if length != duration { duration = max(length, 0) }
+        if pendingSeek == nil { position = max(time, 0) }
+        syncRate()
+    }
+}
+
+extension PlaybackModel: VLCMediaPlayerDelegate {
+    nonisolated func mediaPlayerStateChanged(_ aNotification: Notification) {
+        guard let state = (aNotification.object as? VLCMediaPlayer)?.state else { return }
+        Task { @MainActor in self.handle(state: state) }
+    }
+
+    nonisolated func mediaPlayerTimeChanged(_ aNotification: Notification) {
+        Task { @MainActor in self.handleTimeChange() }
     }
 }

@@ -12,6 +12,7 @@ enum M3UParser {
     static func parse(_ text: String) -> [Channel] {
         var channels: [Channel] = []
         var pending: Pending?
+        var seenIDs: [String: Int] = [:]
         var currentGroup = "Ungrouped"
 
         for rawLine in text.split(whereSeparator: \.isNewline) {
@@ -30,9 +31,13 @@ enum M3UParser {
             } else if line.hasPrefix("#") {
                 continue
             } else if let url = streamURL(from: line), let info = pending {
+                // Playlists often repeat an entry; duplicate IDs break grid focus.
+                let baseID = Channel.makeID(name: info.name, url: line)
+                let repeats = seenIDs[baseID, default: 0]
+                seenIDs[baseID] = repeats + 1
                 channels.append(
                     Channel(
-                        id: Channel.makeID(name: info.name, url: line),
+                        id: repeats == 0 ? baseID : "\(baseID)|\(repeats)",
                         name: info.name,
                         url: url,
                         group: info.group,

@@ -59,7 +59,6 @@ private struct EmptyStateView: View {
                 Button("Add playlist") {
                     showSettings = true
                 }
-                .buttonStyle(.card)
             }
 
             if let error = store.errorMessage {

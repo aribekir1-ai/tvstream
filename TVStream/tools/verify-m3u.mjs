@@ -62,6 +62,7 @@ function parseExtInf(line, fallbackGroup) {
 function parse(text) {
   const channels = [];
   let pending = null;
+  const seenIDs = new Map();
   let currentGroup = "Ungrouped";
 
   for (const rawLine of text.split(/\r?\n/)) {
@@ -79,8 +80,11 @@ function parse(text) {
     } else if (line.startsWith("#")) {
       continue;
     } else if (streamURL(line) && pending) {
+      const baseID = `${pending.name}|${line}`;
+      const repeats = seenIDs.get(baseID) ?? 0;
+      seenIDs.set(baseID, repeats + 1);
       channels.push({
-        id: `${pending.name}|${line}`,
+        id: repeats === 0 ? baseID : `${baseID}|${repeats}`,
         name: pending.name,
         url: line,
         group: pending.group,
@@ -210,6 +214,13 @@ check("blank lines and indentation", () => {
 `);
   assert.equal(out.length, 1);
   assert.equal(out[0].name, "Spaced Name");
+});
+
+// 13. Repeated entries still get unique IDs.
+check("duplicate entries get unique IDs", () => {
+  const entry = "#EXTINF:-1,Same\nhttp://stream/same.ts\n";
+  const out = parse(entry + entry + entry);
+  assert.equal(new Set(out.map((c) => c.id)).size, 3);
 });
 
 for (const [status, label] of results) {
