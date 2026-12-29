@@ -25,6 +25,8 @@ final class PlaybackModel: NSObject, ObservableObject {
     /// Milliseconds.
     @Published private(set) var position = 0
     @Published private(set) var duration = 0
+    /// Where playback will continue once a scrub is confirmed; nil when not scrubbing.
+    @Published private(set) var scrubTarget: Int?
     /// Speed chosen for videos. Live streams always play at 1×.
     @Published private(set) var selectedRate: Float
     @Published private(set) var audioTracks: [MediaTrack] = []
@@ -39,6 +41,7 @@ final class PlaybackModel: NSObject, ObservableObject {
     private var reconnects = 0
     private var resumeAt = 0
     private var pendingSeek: Int?
+    private var resumeAfterScrub = false
     private var audioPreferenceApplied = false
     private var subtitlePreferenceApplied = false
     private var seekTask: Task<Void, Never>?
@@ -77,6 +80,7 @@ final class PlaybackModel: NSObject, ObservableObject {
         reconnectTask?.cancel()
         seekTask?.cancel()
         pendingSeek = nil
+        scrubTarget = nil
         hasStarted = false
         audioPreferenceApplied = false
         subtitlePreferenceApplied = false
@@ -159,14 +163,25 @@ final class PlaybackModel: NSObject, ObservableObject {
     /// Moves the target position at once and seeks when the presses stop, so holding
     /// the button doesn't flood the server with requests.
     func skip(seconds: Int) {
-        guard isVideo, duration > 0, phase == .playing || phase == .paused else { return }
-        let target = min(max((pendingSeek ?? position) + seconds * 1000, 0), max(duration - 2000, 0))
+        guard canSeek else { return }
+        seek(to: clampedPosition((pendingSeek ?? position) + seconds * 1000), after: .milliseconds(450))
+    }
+
+    private var canSeek: Bool {
+        isVideo && duration > 0 && (phase == .playing || phase == .paused)
+    }
+
+    private func clampedPosition(_ milliseconds: Int) -> Int {
+        min(max(milliseconds, 0), max(duration - 2000, 0))
+    }
+
+    private func seek(to target: Int, after delay: Duration) {
         pendingSeek = target
         position = target
 
         seekTask?.cancel()
         seekTask = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(450))
+            try? await Task.sleep(for: delay)
             guard !Task.isCancelled, let self else { return }
             self.player.time = VLCTime(int: Int32(clamping: target))
             // Ignore the old position VLC still reports until the seek lands.
@@ -174,6 +189,33 @@ final class PlaybackModel: NSObject, ObservableObject {
             guard !Task.isCancelled else { return }
             self.pendingSeek = nil
         }
+    }
+
+    // MARK: - Scrubbing
+
+    /// Moves the target without seeking; the picture waits until the user confirms.
+    func scrub(by milliseconds: Int) {
+        guard canSeek else { return }
+        if scrubTarget == nil {
+            resumeAfterScrub = phase == .playing
+            if resumeAfterScrub { togglePause() }
+        }
+        scrubTarget = clampedPosition((scrubTarget ?? pendingSeek ?? position) + milliseconds)
+    }
+
+    /// Plays from the chosen position.
+    func commitScrub() {
+        guard let target = scrubTarget else { return }
+        scrubTarget = nil
+        seek(to: target, after: .zero)
+        if phase == .paused { togglePause() }
+    }
+
+    /// Goes back to where the video was.
+    func cancelScrub() {
+        guard scrubTarget != nil else { return }
+        scrubTarget = nil
+        if resumeAfterScrub, phase == .paused { togglePause() }
     }
 
     // MARK: - Speed

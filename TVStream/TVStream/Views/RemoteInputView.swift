@@ -1,3 +1,4 @@
+import GameController
 import SwiftUI
 import UIKit
 
@@ -6,12 +7,17 @@ enum RemoteCommand {
     case openOptions
     /// -1 for back, 1 for forward. `repeats` counts up while the button is held.
     case skip(direction: Int, repeats: Int)
+    case wheel(turns: Double, speed: Double)
+    /// Fraction of the touch surface's width.
+    case swipe(Double)
+    case cancelScrub
 }
 
 /// Full-screen focus target that turns Siri Remote presses into commands.
-/// Menu/Back isn't handled here, so it reaches the navigation stack.
+/// Menu/Back is only handled while scrubbing; otherwise it reaches the navigation stack.
 struct RemoteInputView: UIViewRepresentable {
     let isActive: Bool
+    let isScrubbing: Bool
     let status: String
     let onCommand: (RemoteCommand) -> Void
 
@@ -26,6 +32,7 @@ struct RemoteInputView: UIViewRepresentable {
     func updateUIView(_ view: InputView, context: Context) {
         view.onCommand = onCommand
         view.accessibilityValue = status
+        view.isScrubbing = isScrubbing
         if view.isActive != isActive {
             view.isActive = isActive
         }
@@ -33,6 +40,7 @@ struct RemoteInputView: UIViewRepresentable {
 
     static func dismantleUIView(_ view: InputView, coordinator: ()) {
         view.stopRepeating()
+        view.stopTracking()
     }
 
     final class InputView: UIView {
@@ -43,7 +51,12 @@ struct RemoteInputView: UIViewRepresentable {
                 setNeedsFocusUpdate()
             }
         }
+        var isScrubbing = false {
+            didSet { cancelRecognizer.isEnabled = isScrubbing }
+        }
         private var repeatTimer: Timer?
+        private var tracker = WheelTracker()
+        private lazy var cancelRecognizer = UITapGestureRecognizer(target: self, action: #selector(cancelled))
 
         override var canBecomeFocused: Bool { isActive }
 
@@ -54,18 +67,72 @@ struct RemoteInputView: UIViewRepresentable {
                 swipe.direction = direction
                 addGestureRecognizer(swipe)
             }
+            cancelRecognizer.allowedPressTypes = [NSNumber(value: UIPress.PressType.menu.rawValue)]
+            cancelRecognizer.isEnabled = false
+            addGestureRecognizer(cancelRecognizer)
+
+            NotificationCenter.default.addObserver(
+                self, selector: #selector(trackControllers), name: .GCControllerDidConnect, object: nil
+            )
+            trackControllers()
         }
 
         required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
         @objc private func swiped() {
-            if isActive { onCommand(.openOptions) }
+            // Circling the ring also looks like a swipe down or up.
+            if isActive, !isScrubbing, !tracker.startedOnRing { onCommand(.openOptions) }
         }
+
+        @objc private func cancelled() { onCommand(.cancelScrub) }
+
+        // MARK: Touch surface
+
+        /// UIKit only reports relative movement, so the wheel needs GameController's
+        /// absolute finger position.
+        @objc private func trackControllers() {
+            for controller in GCController.controllers() {
+                guard let pad = controller.microGamepad else { continue }
+                pad.reportsAbsoluteDpadValues = true
+                pad.dpad.valueChangedHandler = { [weak self] _, x, y in
+                    self?.touchMoved(x: Double(x), y: Double(y), time: ProcessInfo.processInfo.systemUptime)
+                }
+            }
+        }
+
+        func stopTracking() {
+            for controller in GCController.controllers() {
+                controller.microGamepad?.dpad.valueChangedHandler = nil
+                controller.microGamepad?.reportsAbsoluteDpadValues = false
+            }
+        }
+
+        private func touchMoved(x: Double, y: Double, time: TimeInterval) {
+            guard let movement = tracker.move(x: x, y: y, time: time), isActive else { return }
+            switch movement {
+            case .turn(let turns, let speed): onCommand(.wheel(turns: turns, speed: speed))
+            case .swipe(let fraction): onCommand(.swipe(fraction))
+            }
+        }
+
+        #if DEBUG
+        /// The simulator has no touch surface, so UI tests replay a clockwise circle.
+        private func simulateWheel() {
+            for step in 0...72 {
+                let angle = -Double(step) * 2 * .pi / 36
+                touchMoved(x: 0.9 * cos(angle), y: 0.9 * sin(angle), time: Double(step) * 0.05)
+            }
+            touchMoved(x: 0, y: 0, time: 4)
+        }
+        #endif
 
         override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
             var unhandled = Set<UIPress>()
             for press in presses {
                 switch press.type {
+                #if DEBUG
+                case .playPause where UserDefaults.standard.bool(forKey: "simulateWheel"): simulateWheel()
+                #endif
                 case .playPause, .select: onCommand(.playPause)
                 case .upArrow, .downArrow: onCommand(.openOptions)
                 case .leftArrow: startRepeating(direction: -1)

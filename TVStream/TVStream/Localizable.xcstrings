@@ -452,22 +452,32 @@
         }
       }
     },
-    "◀ ▶ skip 10 seconds   ·   ▼ speed, audio and subtitles": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "◀ ▶ 10 saniye atla   ·   ▼ hız, ses ve altyazı"
-          }
-        }
-      }
-    },
     "◀ ▶ change channel   ·   ▼ audio and subtitles": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "◀ ▶ kanal değiştir   ·   ▼ ses ve altyazı"
+          }
+        }
+      }
+    },
+    "Circle the wheel to fast-forward   ·   ◀ ▶ skip 10 seconds   ·   ▼ speed, audio and subtitles": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İleri sarmak için tekerleği çevirin   ·   ◀ ▶ 10 saniye atla   ·   ▼ hız, ses ve altyazı"
+          }
+        }
+      }
+    },
+    "Click to play from here   ·   Back to cancel": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buradan oynatmak için tıklayın   ·   İptal için Geri"
           }
         }
       }

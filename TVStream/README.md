@@ -37,6 +37,7 @@ MPEG-TS, MKV or AVI, which is most of what IPTV playlists contain.
 |---|---|
 | Play/Pause or click | Pause and resume |
 | Left / Right | Videos: skip 10 seconds, hold to go faster. Live: change channel |
+| Circle the wheel, or swipe left/right while paused | Move along the timeline; click to play from there, Back to cancel |
 | Up / Down, or swipe | Speed, audio and subtitles |
 | Back | Close the options, then leave the player |
 

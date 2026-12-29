@@ -34,6 +34,7 @@ struct PlayerView: View {
 
             RemoteInputView(
                 isActive: !showOptions && failure == nil && nextEpisode == nil,
+                isScrubbing: model.scrubTarget != nil,
                 status: status,
                 onCommand: handle
             )
@@ -117,9 +118,19 @@ struct PlayerView: View {
     private func handle(_ command: RemoteCommand) {
         switch command {
         case .playPause:
-            model.togglePause()
+            if model.scrubTarget != nil { model.commitScrub() } else { model.togglePause() }
+        case .wheel(let turns, let speed):
+            // Fine control when turning slowly, up to 4x further when spinning fast.
+            let perTurn = min(max(Double(model.duration) * 0.04, 60_000), 300_000)
+            model.scrub(by: Int(turns * perTurn * min(max(speed, 1), 4)))
+        case .swipe(let fraction):
+            // Only when paused, so touching the remote during a video does nothing.
+            guard model.phase == .paused else { return }
+            model.scrub(by: Int(fraction * max(Double(model.duration) * 0.1, 60_000)))
+        case .cancelScrub:
+            model.cancelScrub()
         case .openOptions:
-            guard model.phase != .loading else { break }
+            guard model.phase != .loading, model.scrubTarget == nil else { break }
             model.refreshTracks()
             showOptions = true
         case .skip(let direction, _) where !model.isVideo:
@@ -127,7 +138,11 @@ struct PlayerView: View {
         case .skip(let direction, let repeats):
             // 10 s per press, growing while the button is held.
             let step = repeats < 5 ? 10 : (repeats < 15 ? 30 : 60)
-            model.skip(seconds: direction * step)
+            if model.phase == .paused {
+                model.scrub(by: direction * step * 1000)
+            } else {
+                model.skip(seconds: direction * step)
+            }
         }
         revealControls()
     }
@@ -158,7 +173,7 @@ struct PlayerView: View {
         case .failed: state = String(localized: "Failed")
         }
         let kind = model.isVideo ? String(localized: "Video") : String(localized: "Live")
-        return [state, kind, Self.time(model.position), PlaybackModel.label(for: model.effectiveRate)]
+        return [state, kind, Self.time(model.scrubTarget ?? model.position), PlaybackModel.label(for: model.effectiveRate)]
             .joined(separator: ", ")
     }
 
@@ -201,8 +216,7 @@ struct PlayerView: View {
             }
 
             if model.isVideo, model.duration > 0 {
-                ProgressView(value: Double(min(model.position, model.duration)), total: Double(model.duration))
-                    .tint(.white)
+                Timeline(position: model.position, target: model.scrubTarget, duration: model.duration)
                 HStack {
                     Text(Self.time(model.position))
                     Spacer()
@@ -212,8 +226,10 @@ struct PlayerView: View {
                 .monospacedDigit()
             }
 
-            Text(model.isVideo
-                 ? "◀ ▶ skip 10 seconds   ·   ▼ speed, audio and subtitles"
+            Text(model.scrubTarget != nil
+                 ? "Click to play from here   ·   Back to cancel"
+                 : model.isVideo
+                 ? "Circle the wheel to fast-forward   ·   ◀ ▶ skip 10 seconds   ·   ▼ speed, audio and subtitles"
                  : "◀ ▶ change channel   ·   ▼ audio and subtitles")
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -247,6 +263,40 @@ struct PlayerView: View {
         return hours > 0
             ? String(format: "%d:%02d:%02d", hours, minutes, seconds)
             : String(format: "%d:%02d", minutes, seconds)
+    }
+}
+
+/// Progress bar with a handle and time label while scrubbing.
+private struct Timeline: View {
+    let position: Int
+    let target: Int?
+    let duration: Int
+
+    private func fraction(_ value: Int) -> Double {
+        duration > 0 ? min(max(Double(value) / Double(duration), 0), 1) : 0
+    }
+
+    var body: some View {
+        GeometryReader { geometry in
+            let width = geometry.size.width
+            let current = width * fraction(position)
+            ZStack(alignment: .leading) {
+                Capsule().fill(.white.opacity(0.3)).frame(height: 10)
+                Capsule().fill(.white.opacity(target == nil ? 1 : 0.5)).frame(width: max(current, 10), height: 10)
+                if let target {
+                    let x = width * fraction(target)
+                    Circle().fill(.white).frame(width: 32, height: 32).offset(x: x - 16)
+                    Text(PlayerView.time(target))
+                        .font(.title3.bold())
+                        .monospacedDigit()
+                        .fixedSize()
+                        .position(x: min(max(x, 80), width - 80), y: -40)
+                }
+            }
+            .frame(height: geometry.size.height)
+        }
+        .frame(height: 32)
+        .padding(.top, target == nil ? 0 : 70)
     }
 }
 

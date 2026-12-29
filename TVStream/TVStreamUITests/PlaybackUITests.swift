@@ -118,6 +118,47 @@ final class PlaybackUITests: XCTestCase {
         XCTAssertGreaterThan(seconds(), 50, "didn't resume")
     }
 
+    func testScrubThenClickPlaysFromThere() {
+        open("Movie MP4")
+        remote.press(.select)
+        waitUntil("pause", timeout: 5) { status.first == "Paused" }
+        let start = seconds()
+        for _ in 0..<10 { remote.press(.right) }
+        waitUntil("target moves", timeout: 5) { seconds() >= start + 90 }
+        XCTAssertEqual(status.first, "Paused")
+        capture("scrubbing")
+        let target = seconds()
+        remote.press(.select)
+        waitUntil("plays from target", timeout: 15) { status.first == "Playing" && seconds() > target }
+        XCTAssertLessThan(seconds(), target + 15)
+
+        remote.press(.select)
+        waitUntil("pause again", timeout: 5) { status.first == "Paused" }
+        let before = seconds()
+        remote.press(.right)
+        waitUntil("target moves again", timeout: 5) { seconds() >= before + 9 }
+        remote.press(.menu)
+        waitUntil("cancel returns", timeout: 5) { player.exists && seconds() <= before + 1 }
+        sleep(1)
+        XCTAssertTrue(player.exists, "Back left the player instead of cancelling")
+    }
+
+    func testWheelScrubsForward() {
+        app.terminate()
+        app.launchArguments += ["-simulateWheel", "YES"]
+        app.launch()
+        open("Movie MP4")
+        let start = seconds()
+        remote.press(.playPause)
+        // Two slow clockwise turns at one minute per turn.
+        waitUntil("wheel moves target", timeout: 5) { status.first == "Paused" && seconds() >= start + 90 }
+        let target = seconds()
+        XCTAssertLessThan(target, start + 150)
+        capture("wheel")
+        remote.press(.select)
+        waitUntil("plays from wheel target", timeout: 15) { status.first == "Playing" && seconds() > target }
+    }
+
     func testMP4Plays() {
         open("Movie MP4")
         XCTAssertEqual(status[1], "Video")
