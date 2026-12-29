@@ -78,9 +78,14 @@ jobs:
           retention-days: 30
 
   ui-test:
-    name: Play test streams in the simulator
+    name: Play test streams in the simulator (${{ matrix.os }})
     needs: verify
-    runs-on: macos-15
+    # Two separate machine pools, because one is sometimes out of capacity.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -123,6 +128,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ui-test-screenshots
+          name: ui-test-screenshots-${{ matrix.os }}
           path: ${{ runner.temp }}/screenshots
           retention-days: 7
