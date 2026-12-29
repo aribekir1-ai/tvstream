@@ -15,7 +15,7 @@ struct MediaTrack: Identifiable, Hashable {
         displayName = name.isEmpty ? (tag ?? "Unknown") : name
         languageCode = tag
         isForced = option.hasMediaCharacteristic(.containsOnlyForcedSubtitles)
-        isClosedCaption = option.hasMediaCharacteristic(.containsClosedCaptions)
+        isClosedCaption = option.mediaType == .closedCaption
         id = [
             displayName,
             tag ?? "",

@@ -103,7 +103,7 @@ struct TrackPickerView: View {
         Button(action: action) {
             HStack(spacing: 20) {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(isSelected ? .accentColor : .secondary)
+                    .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title)

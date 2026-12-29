@@ -80,7 +80,7 @@ final class PlaybackModel: ObservableObject {
 
     func load(url: URL) {
         let item = AVPlayerItem(url: url)
-        item.appliesMediaSelectionCriteriaAutomatically = false
+        player.appliesMediaSelectionCriteriaAutomatically = false
         player.replaceCurrentItem(with: item)
 
         itemObservation = item.observe(\.canPlayFastForward, options: [.initial, .new]) { [weak self] item, _ in
