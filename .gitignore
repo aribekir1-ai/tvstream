@@ -1,0 +1,18 @@
+# macOS / Xcode
+.DS_Store
+xcuserdata/
+*.xcuserstate
+build/
+DerivedData/
+*.ipa
+*.dSYM
+*.dSYM.zip
+Payload/
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Swift Package Manager
+.build/
+.swiftpm/

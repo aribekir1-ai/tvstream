@@ -1,0 +1,78 @@
+name: Build TVStream
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "TVStream/**"
+      - ".github/workflows/build-tvstream.yml"
+  pull_request:
+    paths:
+      - "TVStream/**"
+  workflow_dispatch:
+
+jobs:
+  verify:
+    name: Verify logic
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run harnesses
+        working-directory: TVStream
+        run: |
+          node tools/verify-m3u.mjs
+          node tools/verify-speed.mjs
+          node tools/verify-subtitles.mjs
+          node tools/verify-pbxproj.mjs
+
+  build:
+    name: Build unsigned ipa
+    needs: verify
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i tvos || true
+
+      - name: Build for tvOS
+        working-directory: TVStream
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project TVStream.xcodeproj \
+            -target TVStream \
+            -configuration Release \
+            -sdk appletvos \
+            SYMROOT="$PWD/build" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS="" \
+            build
+
+      - name: Package ipa
+        working-directory: TVStream
+        run: |
+          APP="build/Release-appletvos/TVStream.app"
+          test -d "$APP" || { echo "app bundle missing at $APP"; ls -R build | head -50; exit 1; }
+          rm -rf Payload TVStream.ipa
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry TVStream.ipa Payload
+          unzip -l TVStream.ipa | head -20
+          test -f Payload/TVStream.app/TVStream || { echo "executable missing"; exit 1; }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TVStream-ipa
+          path: TVStream/TVStream.ipa
+          if-no-files-found: error
+          retention-days: 30

@@ -1,0 +1,123 @@
+import Foundation
+
+enum M3UParser {
+    private struct Pending {
+        var name: String
+        var group: String
+        var logo: URL?
+    }
+
+    private static let streamSchemes: Set<String> = ["http", "https", "rtmp", "rtsp", "udp", "rtp"]
+
+    static func parse(_ text: String) -> [Channel] {
+        var channels: [Channel] = []
+        var pending: Pending?
+        var currentGroup = "Ungrouped"
+
+        for rawLine in text.split(whereSeparator: \.isNewline) {
+            let line = rawLine.trimmingCharacters(in: .whitespaces)
+            guard !line.isEmpty else { continue }
+
+            if line.hasPrefix("#EXTINF:") {
+                pending = parseExtInf(line, fallbackGroup: currentGroup)
+            } else if line.hasPrefix("#EXTGRP:") {
+                let group = String(line.dropFirst("#EXTGRP:".count))
+                    .trimmingCharacters(in: .whitespaces)
+                if !group.isEmpty {
+                    currentGroup = group
+                    if pending != nil { pending?.group = group }
+                }
+            } else if line.hasPrefix("#") {
+                continue
+            } else if let url = streamURL(from: line), let info = pending {
+                channels.append(
+                    Channel(
+                        id: Channel.makeID(name: info.name, url: line),
+                        name: info.name,
+                        url: url,
+                        group: info.group,
+                        logo: info.logo
+                    )
+                )
+                pending = nil
+            }
+        }
+
+        return channels
+    }
+
+    private static func streamURL(from line: String) -> URL? {
+        guard let url = URL(string: line),
+              let scheme = url.scheme?.lowercased(),
+              streamSchemes.contains(scheme),
+              url.host != nil
+        else { return nil }
+        return url
+    }
+
+    private static func parseExtInf(_ line: String, fallbackGroup: String) -> Pending {
+        let body = String(line.dropFirst("#EXTINF:".count))
+
+        var inQuotes = false
+        var splitIndex: String.Index?
+        var index = body.startIndex
+        while index < body.endIndex {
+            let character = body[index]
+            if character == "\"" {
+                inQuotes.toggle()
+            } else if character == "," && !inQuotes {
+                splitIndex = index
+                break
+            }
+            index = body.index(after: index)
+        }
+
+        let attributePart: String
+        let namePart: String
+        if let split = splitIndex {
+            attributePart = String(body[body.startIndex..<split])
+            namePart = String(body[body.index(after: split)...])
+                .trimmingCharacters(in: .whitespaces)
+        } else {
+            attributePart = body
+            namePart = ""
+        }
+
+        let attributes = parseAttributes(attributePart)
+
+        let resolvedName: String
+        if !namePart.isEmpty {
+            resolvedName = namePart
+        } else if let tvgName = attributes["tvg-name"], !tvgName.isEmpty {
+            resolvedName = tvgName
+        } else {
+            resolvedName = "Unnamed"
+        }
+
+        let resolvedGroup: String
+        if let group = attributes["group-title"], !group.isEmpty {
+            resolvedGroup = group
+        } else {
+            resolvedGroup = fallbackGroup
+        }
+
+        let logo = attributes["tvg-logo"].flatMap { $0.isEmpty ? nil : URL(string: $0) }
+
+        return Pending(name: resolvedName, group: resolvedGroup, logo: logo)
+    }
+
+    private static func parseAttributes(_ text: String) -> [String: String] {
+        var result: [String: String] = [:]
+        guard let regex = try? NSRegularExpression(pattern: "([A-Za-z0-9_-]+)=\"([^\"]*)\"") else {
+            return result
+        }
+        let source = text as NSString
+        let matches = regex.matches(in: text, range: NSRange(location: 0, length: source.length))
+        for match in matches where match.numberOfRanges == 3 {
+            let key = source.substring(with: match.range(at: 1)).lowercased()
+            let value = source.substring(with: match.range(at: 2))
+            result[key] = value
+        }
+        return result
+    }
+}
