@@ -47,6 +47,23 @@ jobs:
           path: TVStreamOne-*.ipa
           if-no-files-found: warn
 
+      - name: Publish the unsigned apps on a branch
+        if: always()
+        env:
+          PUSH_TOKEN: ${{ github.token }}
+        run: |
+          ls TVStreamOne-*.ipa > /dev/null 2>&1 || exit 0
+          mkdir -p "out/${GITHUB_SHA::7}"
+          cp TVStreamOne-*.ipa "out/${GITHUB_SHA::7}/"
+          cd out
+          echo "Unsigned builds of TVStream One. Sign them while installing, for example with atvloadly." > README.txt
+          git init -q -b builds
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Builds of ${GITHUB_SHA::7}"
+          git push -q --force "https://x-access-token:${PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/tvstream-one-builds
+
       - name: Start the demo playlist server
         run: |
           nohup node tools/demo-server.mjs > "$RUNNER_TEMP/server.log" 2>&1 &
