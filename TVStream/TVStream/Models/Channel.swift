@@ -1,6 +1,6 @@
 import Foundation
 
-struct Channel: Identifiable, Hashable {
+struct Channel: Identifiable, Hashable, Codable {
     let id: String
     let name: String
     let url: URL

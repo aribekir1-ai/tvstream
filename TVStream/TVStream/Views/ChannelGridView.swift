@@ -5,51 +5,21 @@ struct ChannelGridView: View {
     @EnvironmentObject private var library: LibraryStore
     @EnvironmentObject private var guide: GuideStore
     @EnvironmentObject private var additions: AdditionsStore
-    @State private var selection = Selection.all
+    @Binding var showSettings: Bool
+    @State private var selection = ChannelSection.startup
+    /// Until a tab is picked by hand.
+    @State private var isStartup = true
     /// Narrows Recently Added; nil shows everything.
     @State private var addedKind: ChannelKind?
     @State private var query = ""
     /// nil until the first filter pass finishes.
     @State private var visibleChannels: [Channel]?
 
-    enum Selection: Hashable {
-        case all, recentlyAdded, favorites, recents, continueWatching
-        case group(String)
-
-        var title: String {
-            switch self {
-            case .all: return String(localized: "All")
-            case .recentlyAdded: return String(localized: "Recently Added")
-            case .favorites: return String(localized: "Favorites")
-            case .recents: return String(localized: "Recent")
-            case .continueWatching: return String(localized: "Continue Watching")
-            case .group(let name): return name
-            }
-        }
-
-        var icon: String? {
-            switch self {
-            case .recentlyAdded: return "sparkles"
-            case .favorites: return "star.fill"
-            case .recents: return "clock"
-            case .continueWatching: return "play.circle"
-            case .all, .group: return nil
-            }
-        }
-    }
-
-    private var selections: [Selection] {
-        var result: [Selection] = [.all, .recentlyAdded]
-        if !library.favorites.isEmpty { result.append(.favorites) }
-        if !library.continueWatching.isEmpty { result.append(.continueWatching) }
-        if !library.recents.isEmpty { result.append(.recents) }
-        if store.groups.count > 1 { result += store.groups.map(Selection.group) }
-        return result
-    }
+    private var sections: Sections { Sections(store: store, library: library, additions: additions) }
 
     private struct FilterKey: Equatable {
         let query: String
-        let selection: Selection
+        let selection: ChannelSection
         let revision: Int
         let libraryRevision: Int
         let additionsRevision: Int
@@ -60,12 +30,17 @@ struct ChannelGridView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 30) {
+            UpdateBar(progress: store.progress, isUpdating: store.isLoading)
+                .padding(.horizontal, 60)
+
             searchBar
 
             groupPicker
             if selection == .recentlyAdded { kindPicker }
 
-            if let visibleChannels, visibleChannels.isEmpty {
+            if !sections.isReady(selection) || (visibleChannels?.isEmpty == true && store.channels.isEmpty) {
+                notReady
+            } else if let visibleChannels, visibleChannels.isEmpty {
                 Text(!query.isEmpty ? "No channels match your search."
                      : selection == .recentlyAdded
                      ? "New videos, series and channels will appear here when your playlist is updated."
@@ -78,50 +53,49 @@ struct ChannelGridView: View {
             }
         }
         .navigationDestination(for: Channel.self) { channel in
-            PlayerView(channel: channel, siblings: visibleChannels ?? [])
-        }
-        .onChange(of: selections) { _, available in
-            if !available.contains(selection) { selection = .all }
+            PlayerView(
+                channel: channel,
+                siblings: visibleChannels ?? [],
+                previewOf: store.channels.isEmpty && query.isEmpty ? selection : nil
+            )
         }
         .task(id: FilterKey(
             query: query, selection: selection,
             revision: store.revision, libraryRevision: library.revision,
             additionsRevision: additions.revision, addedKind: addedKind
         )) {
-            var group: String?
-            let channels: [Channel]
-            switch selection {
-            case .all: channels = store.channels
-            case .recentlyAdded:
-                channels = additions.items
-                    .filter { addedKind == nil || $0.kind == addedKind }
-                    .map(\.channel)
-            case .favorites: channels = store.channels(withIDs: library.favorites)
-            case .recents: channels = store.channels(withIDs: library.recents)
-            case .continueWatching: channels = store.channels(withIDs: library.continueWatching)
-            case .group(let name):
-                channels = store.channels
-                group = name
+            let section = isStartup ? sections.resolveStartup(selection) : sections.resolve(selection)
+            guard section == selection else {
+                selection = section
+                return
+            }
+            guard let channels = sections.channels(in: section) else {
+                visibleChannels = nil
+                return
             }
             let query = query
+            let kind = section == .recentlyAdded ? addedKind : nil
             // Off the main thread: playlists can hold tens of thousands of entries.
-            let result = await Task.detached { [group] in
-                Self.filter(channels, query: query, group: group)
+            let result = await Task.detached {
+                Sections.filter(channels, section: section, kind: kind, query: query)
             }.value
             if !Task.isCancelled { visibleChannels = result }
         }
     }
 
-    /// Every word must appear in the channel name, ignoring case and accents.
-    nonisolated static func filter(_ channels: [Channel], query: String, group: String?) -> [Channel] {
-        let words = query.folded.split(whereSeparator: \.isWhitespace)
-        guard !words.isEmpty || group != nil else { return channels }
-        return channels.filter { channel in
-            guard group == nil || channel.group == group else { return false }
-            guard !words.isEmpty else { return true }
-            let name = channel.name.folded
-            return words.allSatisfy { name.contains($0) }
+    /// The playlist is still being read, or couldn't be.
+    private var notReady: some View {
+        VStack(spacing: 30) {
+            if store.isLoading || !store.channels.isEmpty {
+                ProgressView()
+                Text("Loading…").foregroundStyle(.secondary)
+            } else {
+                Text(store.errorMessage ?? "").foregroundStyle(.secondary).multilineTextAlignment(.center)
+                Button("Try again") { Task { await store.load() } }
+            }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .focusSection()
     }
 
     private var searchBar: some View {
@@ -134,6 +108,17 @@ struct ChannelGridView: View {
                 Button("Clear") { query = "" }
             }
             Spacer()
+            if store.isLoading {
+                Text("Updating playlist…").font(.caption).foregroundStyle(.secondary)
+            } else if store.errorMessage != nil {
+                Text("Couldn't update the playlist").font(.caption).foregroundStyle(.secondary)
+            }
+            // Here rather than in the toolbar, where pressing up from the search field may miss it.
+            Button {
+                showSettings = true
+            } label: {
+                Label("Settings", systemImage: "gearshape")
+            }
         }
         .padding(.horizontal, 60)
         .focusSection()
@@ -149,7 +134,7 @@ struct ChannelGridView: View {
                             isFavorite: library.isFavorite(channel),
                             progress: library.progress(for: channel)?.fraction,
                             isWatched: library.isWatched(channel),
-                            added: selection == .recentlyAdded ? additions.dates[channel.id] : nil,
+                            added: selection == .recentlyAdded ? sections.dateAdded(channel) : nil,
                             nowPlaying: guide.nowAndNext(for: channel).now?.title
                         )
                     }
@@ -190,14 +175,20 @@ struct ChannelGridView: View {
     }
 
     private var groupPicker: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 20) {
-                ForEach(selections, id: \.self) { groupChip($0) }
+        ScrollViewReader { scroller in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 20) {
+                    ForEach(sections.available, id: \.self) { groupChip($0) }
+                }
+                .padding(.horizontal, 60)
+                .padding(.vertical, 16)
             }
-            .padding(.horizontal, 60)
-            .padding(.vertical, 16)
+            .focusSection()
+            // The startup group can be far down the row.
+            .onChange(of: store.groups.isEmpty, initial: true) {
+                scroller.scrollTo(selection, anchor: .center)
+            }
         }
-        .focusSection()
     }
 
     private var kindPicker: some View {
@@ -218,8 +209,9 @@ struct ChannelGridView: View {
             .accessibilityIdentifier("kind-\(title)")
     }
 
-    private func groupChip(_ item: Selection) -> some View {
+    private func groupChip(_ item: ChannelSection) -> some View {
         Button {
+            isStartup = false
             selection = item
         } label: {
             HStack(spacing: 10) {

@@ -1,5 +1,5 @@
-// Serves test streams with range support, which seeking needs, plus two playlists for
-// the Recently Added tests. Usage: node test-server.mjs <directory>
+// Serves test streams with range support, which seeking needs, plus playlists for
+// the Recently Added and startup tests. Usage: node test-server.mjs <directory>
 import { createReadStream, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { join, normalize } from "node:path";
@@ -41,6 +41,23 @@ const growing = () => {
   return playlist(entries);
 };
 
+// Answers at once the first time, then takes 15 seconds and has one more entry.
+const slowRequests = {};
+const slow = async (path, response) => {
+  slowRequests[path] = (slowRequests[path] ?? 0) + 1;
+  const entries = Array.from({ length: 30 }, (_, i) => [`Movie ${String(i + 1).padStart(2, "0")}`, `/movie.mp4?${i}`]);
+  const isFast = slowRequests[path] === 1 && !path.includes("always");
+  if (isFast) return response.writeHead(200).end(playlist(entries));
+  const body = Buffer.from(playlist([["Added Later", "/movie.mp4?later"], ...entries]));
+  response.writeHead(200, { "Content-Length": body.length });
+  const steps = 30;
+  for (let i = 0; i < steps && !response.destroyed; i++) {
+    response.write(body.subarray((body.length * i) / steps, (body.length * (i + 1)) / steps));
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  response.end();
+};
+
 createServer((request, response) => {
   const url = new URL(request.url, host);
   const send = (body) => response.writeHead(200).end(body);
@@ -48,6 +65,7 @@ createServer((request, response) => {
   if (url.pathname === "/player_api.php") {
     return send(JSON.stringify(api[url.searchParams.get("action")] ?? {}));
   }
+  if (url.pathname.startsWith("/slow/")) return slow(url.pathname, response);
   if (url.pathname === "/growing.m3u") return send(growing());
 
   const file = join(root, normalize(url.pathname));

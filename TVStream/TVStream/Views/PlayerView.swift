@@ -3,7 +3,9 @@ import UIKit
 
 struct PlayerView: View {
     /// Channels to switch between with left and right during live TV.
-    private let siblings: [Channel]
+    @State private var siblings: [Channel]
+    /// Set while `siblings` is only the startup preview of this tab.
+    @State private var previewOf: ChannelSection?
     @State private var channel: Channel
     /// Shown with a countdown when a video ends.
     @State private var nextEpisode: Channel?
@@ -23,9 +25,10 @@ struct PlayerView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
 
-    init(channel: Channel, siblings: [Channel]) {
+    init(channel: Channel, siblings: [Channel], previewOf: ChannelSection?) {
         _channel = State(initialValue: channel)
-        self.siblings = siblings
+        _siblings = State(initialValue: siblings)
+        _previewOf = State(initialValue: previewOf)
     }
 
     private var failure: String? {
@@ -87,6 +90,8 @@ struct PlayerView: View {
                 nextEpisode = episodeAfter
             }
         }
+        // A video can be started before the whole playlist has been read.
+        .onChange(of: store.revision) { Task { await playlistChanged() } }
         .onDisappear {
             hideTask?.cancel()
             switchTask?.cancel()
@@ -101,6 +106,8 @@ struct PlayerView: View {
     private func play(_ target: Channel) {
         nextEpisode = nil
         channel = target
+        episodeAfter = nil
+        following = nil
         // Step back a little so the scene makes sense when it resumes.
         let resume = max((library.progress(for: target)?.position ?? 0) - 3000, 0)
         model.load(url: target.url, resumeAt: resume)
@@ -108,9 +115,19 @@ struct PlayerView: View {
         findFollowing(target)
     }
 
+    private func playlistChanged() async {
+        if let section = previewOf {
+            previewOf = nil
+            let all = store.channels
+            switch section {
+            case .all, .group: siblings = await Task.detached { Sections.filter(all, section: section) }.value
+            default: break
+            }
+        }
+        findFollowing(channel)
+    }
+
     private func findFollowing(_ current: Channel) {
-        episodeAfter = nil
-        following = nil
         let all = store.channels
         let siblings = siblings
         lookupTask?.cancel()

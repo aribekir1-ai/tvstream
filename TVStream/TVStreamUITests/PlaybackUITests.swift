@@ -9,7 +9,7 @@ final class PlaybackUITests: XCTestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         // Launch arguments override UserDefaults, so this sets the saved playlist and speed.
-        app.launchArguments = ["-playlistURL", "http://localhost:8000/list.m3u", "-preferredRate", "1"]
+        app.launchArguments = ["-playlistURL", "http://localhost:8000/list.m3u", "-preferredRate", "1", "-startupSection", "all"]
         app.launch()
     }
 
@@ -192,7 +192,7 @@ final class PlaybackUITests: XCTestCase {
 
     func testLiveTransportStreamStaysAtNormalSpeed() {
         app.terminate()
-        app.launchArguments = ["-playlistURL", "http://localhost:8000/list.m3u", "-preferredRate", "2"]
+        app.launchArguments = ["-playlistURL", "http://localhost:8000/list.m3u", "-preferredRate", "2", "-startupSection", "all"]
         app.launch()
         open("Live TS")
         XCTAssertEqual(status[1], "Live")
@@ -255,17 +255,26 @@ final class PlaybackUITests: XCTestCase {
         waitUntil("mark is saved", timeout: 30) { card.exists && card.value as? String == "Watched" }
     }
 
-    private func relaunch(playlist: String) {
+    private func relaunch(playlist: String, _ arguments: String...) {
         app.terminate()
-        app.launchArguments = ["-playlistURL", "http://localhost:8000/\(playlist)"]
+        app.launchArguments = ["-playlistURL", "http://localhost:8000/\(playlist)"] + arguments
         app.launch()
     }
 
-    private func select(_ chip: String) {
-        let button = app.buttons[chip]
+    private func select(_ chip: String) { select(app.buttons[chip].firstMatch) }
+
+    private func select(_ button: XCUIElement) {
+        moveFocus(to: button)
+        remote.press(.select)
+    }
+
+    /// Moves focus step by step towards a button or text field, using on-screen positions.
+    private func moveFocus(to button: XCUIElement) {
         XCTAssertTrue(button.waitForExistence(timeout: 30), app.debugDescription)
         for _ in 0..<15 where !button.hasFocus {
-            let focused = app.buttons.matching(NSPredicate(format: "hasFocus == true")).firstMatch
+            let hasFocus = NSPredicate(format: "hasFocus == true")
+            let focusedButton = app.buttons.matching(hasFocus).firstMatch
+            let focused = focusedButton.exists ? focusedButton : app.textFields.matching(hasFocus).firstMatch
             if !focused.exists {
                 remote.press(.down)
             } else if focused.frame.midY < button.frame.midY - 30 {
@@ -278,19 +287,22 @@ final class PlaybackUITests: XCTestCase {
             usleep(500_000)
         }
         XCTAssertTrue(button.hasFocus, app.debugDescription)
-        remote.press(.select)
     }
 
     private func shownChannels() -> [String] {
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'channel-'"))
             .allElementsBoundByIndex
             .map { (name: String($0.identifier.dropFirst("channel-".count)), frame: $0.frame) }
-            .sorted { ($0.frame.minY, $0.frame.minX) < ($1.frame.minY, $1.frame.minX) }
+            // Cards in a row share a centre but not a height.
+            .sorted {
+                abs($0.frame.midY - $1.frame.midY) > 50
+                    ? $0.frame.midY < $1.frame.midY : $0.frame.minX < $1.frame.minX
+            }
             .map(\.name)
     }
 
     func testRecentlyAddedUsesProviderDates() {
-        relaunch(playlist: "get.php?username=u&password=p&type=m3u_plus")
+        relaunch(playlist: "get.php?username=u&password=p&type=m3u_plus", "-startupSection", "all")
         select("group-Recently Added")
         // Newest first, with one card per show for its latest episode.
         waitUntil("newest first", timeout: 15) {
@@ -306,14 +318,94 @@ final class PlaybackUITests: XCTestCase {
     }
 
     func testRecentlyAddedNoticesNewEntries() {
-        relaunch(playlist: "growing.m3u")
+        relaunch(playlist: "growing.m3u", "-startupSection", "all")
         XCTAssertTrue(app.buttons["channel-Third Movie"].waitForExistence(timeout: 30))
         XCTAssertFalse(app.buttons["channel-Fresh Movie"].exists)
         sleep(2)
-        relaunch(playlist: "growing.m3u")
+        relaunch(playlist: "growing.m3u", "-startupSection", "all")
         XCTAssertTrue(app.buttons["channel-Fresh Movie"].waitForExistence(timeout: 30))
         select("group-Recently Added")
         waitUntil("only the new entry", timeout: 15) { shownChannels() == ["Fresh Movie"] }
+    }
+
+    private var updateBar: XCUIElement {
+        app.descendants(matching: .any)["update-progress"].firstMatch
+    }
+
+    func testOpensSavedListWhileUpdating() {
+        relaunch(playlist: "slow/reopen.m3u", "-startupSection", "all")
+        XCTAssertTrue(app.buttons["channel-Movie 01"].waitForExistence(timeout: 30))
+        waitUntil("first load ends", timeout: 10) { !updateBar.exists }
+        sleep(3)
+
+        // Even without the saved playlist, which tvOS can delete, the list is there at once.
+        relaunch(playlist: "slow/reopen.m3u", "-startupSection", "all", "-simulatePurgedCache", "YES")
+        XCTAssertTrue(app.buttons["channel-Movie 01"].waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(updateBar.exists, app.debugDescription)
+        XCTAssertFalse(app.buttons["channel-Added Later"].exists)
+        XCTAssertLessThanOrEqual(updateBar.frame.maxY, app.textFields["search"].frame.minY)
+        capture("updating")
+        waitUntil("update arrives", timeout: 40) { app.buttons["channel-Added Later"].exists }
+        waitUntil("bar goes away", timeout: 5) { !updateBar.exists }
+        capture("updated")
+    }
+
+    func testFirstLoadShowsMainScreen() {
+        relaunch(playlist: "slow/always.m3u", "-startupSection", "all")
+        XCTAssertTrue(app.textFields["search"].waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(updateBar.exists, app.debugDescription)
+        XCTAssertFalse(app.staticTexts["No playlist loaded"].exists)
+        capture("first load")
+        XCTAssertTrue(app.buttons["channel-Movie 01"].waitForExistence(timeout: 40))
+    }
+
+    func testVideoOpenedBeforeListIsReadHasNext() {
+        relaunch(playlist: "slow/early.m3u", "-startupSection", "all")
+        XCTAssertTrue(app.buttons["channel-Movie 01"].waitForExistence(timeout: 30))
+        sleep(3)
+        relaunch(playlist: "slow/early.m3u", "-startupSection", "all", "-simulatePurgedCache", "YES")
+        let card = app.buttons["channel-Movie 01"]
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        focus(card)
+        remote.press(.select)
+        waitUntil("plays") { status.first == "Playing" && seconds() >= 1 }
+        // Stays in the player when the full list arrives.
+        sleep(15)
+        XCTAssertTrue(player.exists)
+        remote.press(.down)
+        let next = app.buttons["next-video"]
+        XCTAssertTrue(next.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(next.label.contains("Movie 02"), next.label)
+    }
+
+    func testStartupSectionChosenInSettings() {
+        // Without the launch argument, which would override the choice.
+        relaunch(playlist: "list.m3u")
+        XCTAssertTrue(app.buttons["channel-Movie MKV"].waitForExistence(timeout: 30))
+        select("Settings")
+        let picker = app.buttons.matching(NSPredicate(
+            format: "identifier == 'startup-section' OR label CONTAINS 'When the app opens'"
+        )).firstMatch
+        XCTAssertTrue(picker.waitForExistence(timeout: 10), app.debugDescription)
+        capture("settings")
+        select(picker)
+        let movies = app.buttons.matching(NSPredicate(
+            format: "label == 'Movies' AND NOT (identifier BEGINSWITH 'group-')"
+        )).firstMatch
+        XCTAssertTrue(movies.waitForExistence(timeout: 5), app.debugDescription)
+        capture("startup choices")
+        select(movies)
+        sleep(2)
+        capture("startup chosen")
+
+        relaunch(playlist: "list.m3u")
+        waitUntil("opens on Movies", timeout: 30) { shownChannels() == ["Movie MKV", "Movie MP4"] }
+        capture("opened on Movies")
+    }
+
+    func testMissingStartupSectionOpensAll() {
+        relaunch(playlist: "list.m3u", "-startupSection", "group:Gone")
+        waitUntil("opens on All", timeout: 30) { shownChannels().first == "Movie MKV" && shownChannels().count > 2 }
     }
 
     func testFavorite() {
@@ -339,13 +431,7 @@ final class PlaybackUITests: XCTestCase {
 
     func testSearchFiltersChannels() {
         let search = app.textFields["search"]
-        XCTAssertTrue(search.waitForExistence(timeout: 30))
-        // The Playlist button above the search bar can have focus first.
-        for _ in 0..<8 where !search.hasFocus {
-            remote.press(app.buttons["Playlist"].hasFocus ? .down : .up)
-            usleep(500_000)
-        }
-        XCTAssertTrue(search.hasFocus, app.debugDescription)
+        moveFocus(to: search)
         remote.press(.select)
         sleep(2)
         app.typeText("cirak")

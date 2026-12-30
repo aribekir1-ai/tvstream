@@ -16,7 +16,10 @@ No App Store, no paid developer account.
 - Favorites (hold select on a channel), recently watched, and Continue Watching
 - Now and next programme titles when the playlist links an XMLTV guide
 - Plays the next episode automatically (`S01E02`, `Bölüm 2`, `2. Sezon 3. Bölüm`)
-- Opens from the last saved playlist, then refreshes it
+- Opens straight to the main screen and updates the playlist in the background, with a
+  progress bar at the top
+- Lets you choose in Settings which section opens first
+- Marks watched videos, and lists the newest videos, series and channels in Recently Added
 - English and Turkish interface; reads UTF-8 and Windows-1254 playlists
 - Full-screen playback through VLC
 - Playback speed from 0.5× to 4× for videos
@@ -61,11 +64,15 @@ TVStream/
   Models/Channel.swift
   Models/MediaTrack.swift    Track model and language matching
   Services/M3UParser.swift   Playlist parser
+  Models/ChannelSection.swift  Tabs of the main screen
   Services/PlaylistStore.swift
+  Services/StartupPreview.swift  What the app shows before the playlist is read
+  Services/AdditionsStore.swift  Recently Added
   Services/PlaybackModel.swift
   Services/SubtitleConverter.swift
   Views/RootView.swift
   Views/ChannelGridView.swift
+  Views/UpdateBar.swift      Progress of the playlist update
   Views/PlayerView.swift
   Views/RemoteInputView.swift  Siri Remote handling
   Views/TrackPickerView.swift

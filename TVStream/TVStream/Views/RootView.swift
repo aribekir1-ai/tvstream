@@ -10,25 +10,17 @@ struct RootView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if store.channels.isEmpty {
-                    EmptyStateView(showSettings: $showSettings)
+                if store.hasContent {
+                    ChannelGridView(showSettings: $showSettings)
                 } else {
-                    ChannelGridView()
+                    EmptyStateView(showSettings: $showSettings)
                 }
             }
             .navigationTitle("TVStream")
-            .toolbar {
-                ToolbarItem(placement: .automatic) {
-                    Button {
-                        showSettings = true
-                    } label: {
-                        Label("Playlist", systemImage: "list.bullet.rectangle")
-                    }
-                }
-            }
-            .sheet(isPresented: $showSettings) {
-                SettingsView()
-            }
+        }
+        // Outside the stack, so it stays open when the screen behind it changes.
+        .sheet(isPresented: $showSettings) {
+            SettingsView()
         }
         .task {
             if store.channels.isEmpty { await store.loadAtLaunch() }
@@ -42,6 +34,7 @@ struct RootView: View {
         .task(id: store.revision) {
             await guide.load(url: store.guideURL, channels: store.channels)
         }
+        .modifier(StartupPreviewSaver())
     }
 }
 
@@ -63,12 +56,8 @@ private struct EmptyStateView: View {
                     .foregroundStyle(.secondary)
             }
 
-            if store.isLoading {
-                ProgressView()
-            } else {
-                Button("Add playlist") {
-                    showSettings = true
-                }
+            Button("Add playlist") {
+                showSettings = true
             }
 
             if let error = store.errorMessage {

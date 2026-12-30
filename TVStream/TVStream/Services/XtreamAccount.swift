@@ -3,7 +3,7 @@ import Foundation
 /// Reads when items were added from providers that use the Xtream Codes API, which
 /// most `get.php?username=…&password=…` playlists come from.
 struct XtreamAccount {
-    struct Dates {
+    struct Dates: Codable {
         /// By stream ID, which is the file name in the stream's link.
         var live: [String: Date] = [:]
         var videos: [String: Date] = [:]

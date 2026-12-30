@@ -12,16 +12,6 @@
         }
       }
     },
-    "Playlist": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oynatma listesi"
-          }
-        }
-      }
-    },
     "No playlist loaded": {
       "localizations": {
         "tr": {
@@ -48,16 +38,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Liste ekle"
-          }
-        }
-      }
-    },
-    "M3U or M3U8 URL": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "M3U veya M3U8 adresi"
           }
         }
       }
@@ -598,6 +578,76 @@
           "stringUnit": {
             "state": "translated",
             "value": "Listeniz güncellendiğinde yeni videolar, diziler ve kanallar burada görünecek."
+          }
+        }
+      }
+    },
+    "Settings": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayarlar"
+          }
+        }
+      }
+    },
+    "Updating playlist…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste güncelleniyor…"
+          }
+        }
+      }
+    },
+    "Couldn't update the playlist": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste güncellenemedi"
+          }
+        }
+      }
+    },
+    "Playlist address (M3U or M3U8)": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste adresi (M3U veya M3U8)"
+          }
+        }
+      }
+    },
+    "When the app opens, show": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulama açıldığında göster"
+          }
+        }
+      }
+    },
+    "If that section is empty, the app opens on All.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O bölüm boşsa uygulama Tümü ile açılır."
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitti"
           }
         }
       }

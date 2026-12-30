@@ -10,6 +10,8 @@ enum M3UParser {
 
     private static let streamSchemes: Set<String> = ["http", "https", "rtmp", "rtsp", "udp", "rtp"]
 
+    private static let attributePattern = try? NSRegularExpression(pattern: "([A-Za-z0-9_-]+)=\"([^\"]*)\"")
+
     static func parse(_ text: String) -> [Channel] {
         var channels: [Channel] = []
         var pending: Pending?
@@ -128,9 +130,7 @@ enum M3UParser {
 
     private static func parseAttributes(_ text: String) -> [String: String] {
         var result: [String: String] = [:]
-        guard let regex = try? NSRegularExpression(pattern: "([A-Za-z0-9_-]+)=\"([^\"]*)\"") else {
-            return result
-        }
+        guard let regex = attributePattern else { return result }
         let source = text as NSString
         let matches = regex.matches(in: text, range: NSRange(location: 0, length: source.length))
         for match in matches where match.numberOfRanges == 3 {

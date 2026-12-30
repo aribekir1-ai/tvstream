@@ -18,14 +18,24 @@ final class AdditionsStore: ObservableObject {
     private nonisolated static let knownFile = FileManager.default
         .urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("known-entries")
 
+    /// The provider's dates from last time, so the list is right before new ones arrive.
+    private nonisolated static let providerFile = FileManager.default
+        .urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("provider-dates")
+
+    private struct Provider: Codable {
+        var url = ""
+        var dates = XtreamAccount.Dates()
+    }
+
     /// Newest first.
     @Published private(set) var items: [Item] = []
     @Published private(set) var revision = 0
     private(set) var dates: [String: Date] = [:]
+    /// False until every known date has been taken into account.
+    private(set) var isComplete = false
 
     private var firstSeen: [UInt64: Date]
-    /// Kept so the list doesn't empty while a refresh fetches new dates.
-    private var provider = (url: "", dates: XtreamAccount.Dates())
+    private var provider = Provider()
     private var detection: Task<Void, Never>?
 
     init() {
@@ -39,6 +49,14 @@ final class AdditionsStore: ObservableObject {
     func update(channels: [Channel], playlistURL: String) async {
         guard !channels.isEmpty else { return }
 
+        if provider.url != playlistURL {
+            provider = Provider(url: playlistURL)
+            items = []
+            dates = [:]
+            isComplete = false
+            revision += 1
+        }
+
         // One at a time and never cancelled, so no new entry is missed when the saved
         // playlist is replaced by a fresh one moments later.
         let previous = detection
@@ -50,13 +68,26 @@ final class AdditionsStore: ObservableObject {
         detection = current
         await current.value
 
-        if provider.url != playlistURL { provider = (playlistURL, .init()) }
-        await show(channels)
-        guard let account = XtreamAccount(playlistURL: playlistURL) else { return }
+        guard let account = XtreamAccount(playlistURL: playlistURL) else {
+            await show(channels, isComplete: true)
+            return
+        }
+        if provider.dates.isEmpty, let saved = await Self.savedProvider(), saved.url == playlistURL {
+            guard !Task.isCancelled else { return }
+            provider = saved
+        }
+        await show(channels, isComplete: isComplete || !provider.dates.isEmpty)
+
         let dates = await account.dates()
-        guard !Task.isCancelled, !dates.isEmpty else { return }
-        provider = (playlistURL, dates)
-        await show(channels)
+        guard !Task.isCancelled else { return }
+        if !dates.isEmpty {
+            // One of the three lists can fail on its own; keep its earlier dates.
+            if !dates.live.isEmpty { provider.dates.live = dates.live }
+            if !dates.videos.isEmpty { provider.dates.videos = dates.videos }
+            if !dates.series.isEmpty { provider.dates.series = dates.series }
+            await Self.save(provider)
+        }
+        await show(channels, isComplete: true)
     }
 
     private func remember(_ new: [UInt64]) {
@@ -73,15 +104,24 @@ final class AdditionsStore: ObservableObject {
         )
     }
 
-    private func show(_ channels: [Channel]) async {
+    private func show(_ channels: [Channel], isComplete: Bool) async {
         let result = await Self.rank(channels, firstSeen: firstSeen, provider: provider.dates, limit: Self.maxItems)
         guard !Task.isCancelled else { return }
         items = result
+        self.isComplete = isComplete
         dates = Dictionary(result.map { ($0.channel.id, $0.date) }, uniquingKeysWith: { first, _ in first })
         revision += 1
     }
 
     // MARK: - Background work
+
+    private nonisolated static func savedProvider() async -> Provider? {
+        (try? Data(contentsOf: providerFile)).flatMap { try? JSONDecoder().decode(Provider.self, from: $0) }
+    }
+
+    private nonisolated static func save(_ provider: Provider) async {
+        try? JSONEncoder().encode(provider).write(to: providerFile, options: .atomic)
+    }
 
     private nonisolated static func newEntries(in channels: [Channel], playlistURL: String) async -> [UInt64] {
         let playlist = playlistURL.stableHash
