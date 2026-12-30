@@ -4,18 +4,22 @@ struct ChannelGridView: View {
     @EnvironmentObject private var store: PlaylistStore
     @EnvironmentObject private var library: LibraryStore
     @EnvironmentObject private var guide: GuideStore
+    @EnvironmentObject private var additions: AdditionsStore
     @State private var selection = Selection.all
+    /// Narrows Recently Added; nil shows everything.
+    @State private var addedKind: ChannelKind?
     @State private var query = ""
     /// nil until the first filter pass finishes.
     @State private var visibleChannels: [Channel]?
 
     enum Selection: Hashable {
-        case all, favorites, recents, continueWatching
+        case all, recentlyAdded, favorites, recents, continueWatching
         case group(String)
 
         var title: String {
             switch self {
             case .all: return String(localized: "All")
+            case .recentlyAdded: return String(localized: "Recently Added")
             case .favorites: return String(localized: "Favorites")
             case .recents: return String(localized: "Recent")
             case .continueWatching: return String(localized: "Continue Watching")
@@ -25,6 +29,7 @@ struct ChannelGridView: View {
 
         var icon: String? {
             switch self {
+            case .recentlyAdded: return "sparkles"
             case .favorites: return "star.fill"
             case .recents: return "clock"
             case .continueWatching: return "play.circle"
@@ -34,7 +39,7 @@ struct ChannelGridView: View {
     }
 
     private var selections: [Selection] {
-        var result: [Selection] = [.all]
+        var result: [Selection] = [.all, .recentlyAdded]
         if !library.favorites.isEmpty { result.append(.favorites) }
         if !library.continueWatching.isEmpty { result.append(.continueWatching) }
         if !library.recents.isEmpty { result.append(.recents) }
@@ -47,6 +52,8 @@ struct ChannelGridView: View {
         let selection: Selection
         let revision: Int
         let libraryRevision: Int
+        let additionsRevision: Int
+        let addedKind: ChannelKind?
     }
 
     private let columns = [GridItem(.adaptive(minimum: 280), spacing: 40)]
@@ -55,12 +62,15 @@ struct ChannelGridView: View {
         VStack(alignment: .leading, spacing: 30) {
             searchBar
 
-            if selections.count > 1 {
-                groupPicker
-            }
+            groupPicker
+            if selection == .recentlyAdded { kindPicker }
 
             if let visibleChannels, visibleChannels.isEmpty {
-                Text(query.isEmpty ? "Nothing here yet." : "No channels match your search.")
+                Text(!query.isEmpty ? "No channels match your search."
+                     : selection == .recentlyAdded
+                     ? "New videos, series and channels will appear here when your playlist is updated."
+                     : "Nothing here yet.")
+                    .multilineTextAlignment(.center)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -75,12 +85,17 @@ struct ChannelGridView: View {
         }
         .task(id: FilterKey(
             query: query, selection: selection,
-            revision: store.revision, libraryRevision: library.revision
+            revision: store.revision, libraryRevision: library.revision,
+            additionsRevision: additions.revision, addedKind: addedKind
         )) {
             var group: String?
             let channels: [Channel]
             switch selection {
             case .all: channels = store.channels
+            case .recentlyAdded:
+                channels = additions.items
+                    .filter { addedKind == nil || $0.kind == addedKind }
+                    .map(\.channel)
             case .favorites: channels = store.channels(withIDs: library.favorites)
             case .recents: channels = store.channels(withIDs: library.recents)
             case .continueWatching: channels = store.channels(withIDs: library.continueWatching)
@@ -133,10 +148,13 @@ struct ChannelGridView: View {
                             channel: channel,
                             isFavorite: library.isFavorite(channel),
                             progress: library.progress(for: channel)?.fraction,
+                            isWatched: library.isWatched(channel),
+                            added: selection == .recentlyAdded ? additions.dates[channel.id] : nil,
                             nowPlaying: guide.nowAndNext(for: channel).now?.title
                         )
                     }
                     .buttonStyle(.card)
+                    .accessibilityValue(library.isWatched(channel) ? Text("Watched") : Text(verbatim: ""))
                     .contextMenu {
                         Button {
                             library.toggleFavorite(channel)
@@ -144,6 +162,15 @@ struct ChannelGridView: View {
                             library.isFavorite(channel)
                                 ? Label("Remove from Favorites", systemImage: "star.slash")
                                 : Label("Add to Favorites", systemImage: "star")
+                        }
+                        if ChannelKind(channel) != .channel {
+                            Button {
+                                library.setWatched(channel, !library.isWatched(channel))
+                            } label: {
+                                library.isWatched(channel)
+                                    ? Label("Mark as unwatched", systemImage: "eye.slash")
+                                    : Label("Mark as watched", systemImage: "eye")
+                            }
                         }
                         if library.progress(for: channel) != nil {
                             Button {
@@ -173,6 +200,24 @@ struct ChannelGridView: View {
         .focusSection()
     }
 
+    private var kindPicker: some View {
+        HStack(spacing: 20) {
+            kindChip(nil, title: String(localized: "Everything"))
+            ForEach(ChannelKind.allCases, id: \.self) { kindChip($0, title: $0.title) }
+            Spacer()
+        }
+        .padding(.horizontal, 60)
+        .focusSection()
+    }
+
+    private func kindChip(_ kind: ChannelKind?, title: String) -> some View {
+        Button(title) { addedKind = kind }
+            .font(.caption)
+            .buttonStyle(.bordered)
+            .tint(addedKind == kind ? .accentColor : .secondary)
+            .accessibilityIdentifier("kind-\(title)")
+    }
+
     private func groupChip(_ item: Selection) -> some View {
         Button {
             selection = item
@@ -195,6 +240,8 @@ private struct ChannelCard: View {
     let channel: Channel
     let isFavorite: Bool
     let progress: Double?
+    let isWatched: Bool
+    let added: Date?
     let nowPlaying: String?
 
     var body: some View {
@@ -209,6 +256,7 @@ private struct ChannelCard: View {
                     .foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, minHeight: 140, maxHeight: 140)
+            .opacity(isWatched ? 0.4 : 1)
 
             Text(channel.name)
                 .font(.headline)
@@ -219,7 +267,7 @@ private struct ChannelCard: View {
                 ProgressView(value: progress).tint(.accentColor)
             }
 
-            Text(nowPlaying ?? channel.group)
+            caption
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
@@ -231,5 +279,17 @@ private struct ChannelCard: View {
                 Image(systemName: "star.fill").foregroundStyle(.yellow).padding(20)
             }
         }
+        .overlay(alignment: .topLeading) {
+            if isWatched {
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).padding(20)
+            }
+        }
+    }
+
+    private var caption: Text {
+        if let added {
+            return Text("Added \(added.formatted(.relative(presentation: .named)))")
+        }
+        return Text(verbatim: nowPlaying ?? channel.group)
     }
 }

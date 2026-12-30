@@ -229,6 +229,91 @@ final class PlaybackUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Play now"].waitForExistence(timeout: 30))
         capture("next episode")
         waitUntil("next episode plays") { status.first == "Playing" && seconds() >= 8 }
+
+        remote.press(.menu)
+        waitUntil("finished episode is marked watched", timeout: 10) {
+            app.buttons["channel-\(title)"].value as? String == "Watched"
+        }
+        capture("watched")
+    }
+
+    func testMarkAsWatched() {
+        let card = app.buttons["channel-Movie MP4"]
+        XCTAssertTrue(card.waitForExistence(timeout: 30))
+        XCTAssertNotEqual(card.value as? String, "Watched")
+        focus(card)
+        remote.press(.select, forDuration: 1.5)
+        let mark = app.buttons["Mark as watched"]
+        XCTAssertTrue(mark.waitForExistence(timeout: 5), app.debugDescription)
+        for _ in 0..<4 where !mark.hasFocus { remote.press(.down); usleep(400_000) }
+        remote.press(.select)
+        waitUntil("card is marked", timeout: 5) { card.value as? String == "Watched" }
+
+        // The mark survives a relaunch.
+        app.terminate()
+        app.launch()
+        waitUntil("mark is saved", timeout: 30) { card.exists && card.value as? String == "Watched" }
+    }
+
+    private func relaunch(playlist: String) {
+        app.terminate()
+        app.launchArguments = ["-playlistURL", "http://localhost:8000/\(playlist)"]
+        app.launch()
+    }
+
+    private func select(_ chip: String) {
+        let button = app.buttons[chip]
+        XCTAssertTrue(button.waitForExistence(timeout: 30), app.debugDescription)
+        for _ in 0..<15 where !button.hasFocus {
+            let focused = app.buttons.matching(NSPredicate(format: "hasFocus == true")).firstMatch
+            if !focused.exists {
+                remote.press(.down)
+            } else if focused.frame.midY < button.frame.midY - 30 {
+                remote.press(.down)
+            } else if focused.frame.midY > button.frame.midY + 30 {
+                remote.press(.up)
+            } else {
+                remote.press(focused.frame.midX < button.frame.midX ? .right : .left)
+            }
+            usleep(500_000)
+        }
+        XCTAssertTrue(button.hasFocus, app.debugDescription)
+        remote.press(.select)
+    }
+
+    private func shownChannels() -> [String] {
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'channel-'"))
+            .allElementsBoundByIndex
+            .map { (name: String($0.identifier.dropFirst("channel-".count)), frame: $0.frame) }
+            .sorted { ($0.frame.minY, $0.frame.minX) < ($1.frame.minY, $1.frame.minX) }
+            .map(\.name)
+    }
+
+    func testRecentlyAddedUsesProviderDates() {
+        relaunch(playlist: "get.php?username=u&password=p&type=m3u_plus")
+        select("group-Recently Added")
+        // Newest first, with one card per show for its latest episode.
+        waitUntil("newest first", timeout: 15) {
+            shownChannels() == ["New Channel", "Dated Series S01 E02", "New Movie", "Old Movie"]
+        }
+        capture("recently added")
+        select("kind-Videos")
+        waitUntil("only videos", timeout: 10) { shownChannels() == ["New Movie", "Old Movie"] }
+        select("kind-Series")
+        waitUntil("only series", timeout: 10) { shownChannels() == ["Dated Series S01 E02"] }
+        select("kind-Channels")
+        waitUntil("only channels", timeout: 10) { shownChannels() == ["New Channel"] }
+    }
+
+    func testRecentlyAddedNoticesNewEntries() {
+        relaunch(playlist: "growing.m3u")
+        XCTAssertTrue(app.buttons["channel-Third Movie"].waitForExistence(timeout: 30))
+        XCTAssertFalse(app.buttons["channel-Fresh Movie"].exists)
+        sleep(2)
+        relaunch(playlist: "growing.m3u")
+        XCTAssertTrue(app.buttons["channel-Fresh Movie"].waitForExistence(timeout: 30))
+        select("group-Recently Added")
+        waitUntil("only the new entry", timeout: 15) { shownChannels() == ["Fresh Movie"] }
     }
 
     func testFavorite() {

@@ -6,6 +6,8 @@ struct Episode {
     let show: String
     let season: Int
     let number: Int
+    /// False when the only clue is a number at the end, as in "Film 2".
+    let isExplicit: Bool
 
     // Matched against folded text, so "Bölüm" is "bolum". First match wins.
     // Groups: show, season, episode; an empty season group means season 1.
@@ -23,17 +25,22 @@ struct Episode {
         let text = title.folded
         let source = text as NSString
         let range = NSRange(location: 0, length: source.length)
-        for pattern in Self.patterns {
+        for (index, pattern) in Self.patterns.enumerated() {
             guard let match = pattern.firstMatch(in: text, range: range),
                   let number = Int(source.substring(with: match.range(at: 3)))
             else { continue }
-            show = source.substring(with: match.range(at: 1))
-                .trimmingCharacters(in: CharacterSet(charactersIn: " ._-"))
+            show = Self.showKey(source.substring(with: match.range(at: 1)))
+            isExplicit = index < Self.patterns.count - 1
             season = Int(source.substring(with: match.range(at: 2))) ?? 1
             self.number = number
             return
         }
         return nil
+    }
+
+    /// Show name in the form used for comparing.
+    static func showKey(_ name: String) -> String {
+        name.folded.trimmingCharacters(in: CharacterSet(charactersIn: " ._-"))
     }
 
     /// The closest later episode of the same show.

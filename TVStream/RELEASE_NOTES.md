@@ -1,11 +1,6 @@
-- Plays `.ts`, `.mkv`, `.mp4` and `.avi` streams with VLC
-- Fast-forward with the remote's wheel, then click to play from there
-- Videos play at up to 4×
-- Next button, and the next episode starts automatically
-- Search that ignores accents, favorites, recently watched and Continue Watching
-- Programme titles from the playlist's TV guide
-- Turkish interface and support for Turkish playlists
-- New app icon
+- **Recently Added** tab with the newest videos, series and channels first
+- Watched videos get a green check mark; hold select on one to change it
+- The playlist refreshes when you return to the app after 30 minutes
 
 The `.ipa` is unsigned. Install it with a tool that signs it, such as atvloadly.
 Includes [VLCKit](https://code.videolan.org/videolan/VLCKit) 3.6.0 (LGPL-2.1).

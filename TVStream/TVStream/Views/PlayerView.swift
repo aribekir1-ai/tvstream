@@ -81,9 +81,9 @@ struct PlayerView: View {
         }
         .onChange(of: model.position / 10_000) { saveProgress() }
         .onChange(of: model.phase) { _, phase in
-            if phase == .playing { library.markWatched(channel) }
+            if phase == .playing { library.addRecent(channel) }
             if phase == .ended {
-                library.clearProgress(channel)
+                library.finish(channel)
                 nextEpisode = episodeAfter
             }
         }

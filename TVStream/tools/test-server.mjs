@@ -1,0 +1,71 @@
+// Serves test streams with range support, which seeking needs, plus two playlists for
+// the Recently Added tests. Usage: node test-server.mjs <directory>
+import { createReadStream, statSync } from "node:fs";
+import { createServer } from "node:http";
+import { join, normalize } from "node:path";
+
+const root = process.argv[2];
+const day = 86400;
+const now = Math.floor(Date.now() / 1000);
+const host = "http://localhost:8000";
+
+const playlist = (entries) =>
+  "#EXTM3U\n" + entries.map(([name, path]) => `#EXTINF:-1,${name}\n${host}${path}\n`).join("");
+
+// A provider with an Xtream Codes API. IDs and dates mix numbers and strings on purpose.
+const xtream = playlist([
+  ["Old Movie", "/movie/u/p/101.mkv"],
+  ["New Movie", "/movie/u/p/102.mkv"],
+  ["Dated Series S01 E01", "/series/u/p/201.mkv"],
+  ["Dated Series S01 E02", "/series/u/p/202.mkv"],
+  ["New Channel", "/live/u/p/301.ts"],
+]);
+const api = {
+  get_live_streams: [{ stream_id: 301, name: "New Channel", added: String(now - day) }],
+  get_vod_streams: [
+    { stream_id: 101, name: "Old Movie", added: String(now - 90 * day) },
+    { stream_id: "102", name: "New Movie", added: now - 3 * day },
+  ],
+  get_series: [{ series_id: 9, name: "Dated Series", last_modified: String(now - 2 * day) }],
+};
+
+// A plain playlist that gains an entry after it is first loaded.
+let growingRequests = 0;
+const growing = () => {
+  const entries = [
+    ["First Movie", "/a/movie.mkv"],
+    ["Second Movie", "/b/movie.mp4"],
+    ["Third Movie", "/c/movie.mp4"],
+  ];
+  if (++growingRequests > 1) entries.push(["Fresh Movie", "/d/fresh.mkv"]);
+  return playlist(entries);
+};
+
+createServer((request, response) => {
+  const url = new URL(request.url, host);
+  const send = (body) => response.writeHead(200).end(body);
+  if (url.pathname === "/get.php") return send(xtream);
+  if (url.pathname === "/player_api.php") {
+    return send(JSON.stringify(api[url.searchParams.get("action")] ?? {}));
+  }
+  if (url.pathname === "/growing.m3u") return send(growing());
+
+  const file = join(root, normalize(url.pathname));
+  let size;
+  try {
+    size = statSync(file).size;
+  } catch {
+    return response.writeHead(404).end();
+  }
+  const range = /^bytes=(\d+)-(\d*)$/.exec(request.headers.range ?? "");
+  const start = range ? Number(range[1]) : 0;
+  const end = range?.[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+  if (start > end) return response.writeHead(416, { "Content-Range": `bytes */${size}` }).end();
+  const headers = { "Accept-Ranges": "bytes", "Content-Length": end - start + 1 };
+  if (range) headers["Content-Range"] = `bytes ${start}-${end}/${size}`;
+  response.writeHead(range ? 206 : 200, headers);
+  if (request.method === "HEAD") return response.end();
+  const stream = createReadStream(file, { start, end });
+  response.on("close", () => stream.destroy());
+  stream.pipe(response);
+}).listen(8000);

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Favorites, recently watched and resume positions, kept on this Apple TV.
+/// Favorites, recently watched, watched marks and resume positions, kept on this Apple TV.
 @MainActor
 final class LibraryStore: ObservableObject {
     struct Progress: Codable, Equatable {
@@ -21,7 +21,9 @@ final class LibraryStore: ObservableObject {
     // tvOS limits an app's UserDefaults to about 500 KB, so the lists are capped.
     private static let maxRecents = 30
     private static let maxProgress = 200
+    private static let maxWatched = 10_000
     private static let key = "library"
+    private static let watchedKey = "watched"
 
     @Published private var saved: Saved {
         didSet {
@@ -30,12 +32,20 @@ final class LibraryStore: ObservableObject {
             }
         }
     }
+    /// `Channel.stableKey` of every finished video, oldest first.
+    private var watchedOrder: [UInt64] {
+        didSet { UserDefaults.standard.set(watchedOrder.packed, forKey: Self.watchedKey) }
+    }
+    @Published private var watched: Set<UInt64>
     /// Changes when list membership or order changes, not on every progress save.
     @Published private(set) var revision = 0
 
     init() {
         saved = UserDefaults.standard.data(forKey: Self.key)
             .flatMap { try? JSONDecoder().decode(Saved.self, from: $0) } ?? Saved()
+        let order = UserDefaults.standard.data(forKey: Self.watchedKey).map { [UInt64](packed: $0) } ?? []
+        watchedOrder = order
+        watched = Set(order)
     }
 
     var favorites: [String] { saved.favorites }
@@ -56,7 +66,27 @@ final class LibraryStore: ObservableObject {
         revision += 1
     }
 
-    func markWatched(_ channel: Channel) {
+    func isWatched(_ channel: Channel) -> Bool { watched.contains(channel.stableKey) }
+
+    func setWatched(_ channel: Channel, _ isWatched: Bool) {
+        let key = channel.stableKey
+        guard watched.contains(key) != isWatched else { return }
+        if isWatched {
+            watched.insert(key)
+            watchedOrder.append(key)
+            if watchedOrder.count > Self.maxWatched { watched.remove(watchedOrder.removeFirst()) }
+        } else {
+            watched.remove(key)
+            watchedOrder.removeAll { $0 == key }
+        }
+    }
+
+    func finish(_ channel: Channel) {
+        clearProgress(channel)
+        setWatched(channel, true)
+    }
+
+    func addRecent(_ channel: Channel) {
         guard saved.recents.first != channel.id else { return }
         var recents = saved.recents.filter { $0 != channel.id }
         recents.insert(channel.id, at: 0)
@@ -64,11 +94,11 @@ final class LibraryStore: ObservableObject {
         revision += 1
     }
 
-    /// Forgets the position once a video is nearly over, so it restarts next time.
+    /// Counts a video as watched once it is nearly over, so it restarts next time.
     func saveProgress(_ channel: Channel, position: Int, duration: Int) {
         guard duration > 0, position >= 10_000 else { return }
         guard position < duration * 95 / 100 else {
-            clearProgress(channel)
+            finish(channel)
             return
         }
         let isNew = saved.progress[channel.id] == nil

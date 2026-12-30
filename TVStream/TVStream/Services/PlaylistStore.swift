@@ -16,6 +16,10 @@ final class PlaylistStore: ObservableObject {
     private(set) var guideURL: URL?
     private var channelsByID: [String: Channel] = [:]
     private var shownText = ""
+    /// The address the shown channels came from.
+    private(set) var shownURL = ""
+    private var refreshedAt = Date()
+    private static let maxAge: TimeInterval = 30 * 60
 
     private static let urlKey = "playlistURL"
     private static let cachedURLKey = "cachedPlaylistURL"
@@ -50,10 +54,11 @@ final class PlaylistStore: ObservableObject {
             }
 
             let text = String(playlistData: data)
-            guard await show(text) else {
+            guard await show(text, from: trimmed) else {
                 errorMessage = String(localized: "No channels were found in that playlist.")
                 return
             }
+            refreshedAt = Date()
             if (try? data.write(to: Self.cacheFile, options: .atomic)) != nil {
                 UserDefaults.standard.set(trimmed, forKey: Self.cachedURLKey)
             }
@@ -68,8 +73,16 @@ final class PlaylistStore: ObservableObject {
         guard !trimmed.isEmpty else { return }
         if UserDefaults.standard.string(forKey: Self.cachedURLKey) == trimmed,
            let data = try? Data(contentsOf: Self.cacheFile) {
-            _ = await show(String(playlistData: data))
+            _ = await show(String(playlistData: data), from: trimmed)
         }
+        await load()
+    }
+
+    /// Apple TV keeps apps in memory for days, so launching isn't enough to stay current.
+    func refreshIfStale() async {
+        guard !channels.isEmpty, !isLoading, Date().timeIntervalSince(refreshedAt) > Self.maxAge,
+              playlistURL.trimmingCharacters(in: .whitespacesAndNewlines) == shownURL
+        else { return }
         await load()
     }
 
@@ -77,8 +90,8 @@ final class PlaylistStore: ObservableObject {
         ids.compactMap { channelsByID[$0] }
     }
 
-    private func show(_ text: String) async -> Bool {
-        if !channels.isEmpty, text == shownText { return true }
+    private func show(_ text: String, from url: String) async -> Bool {
+        if !channels.isEmpty, text == shownText, url == shownURL { return true }
         // Off the main thread: large playlists take seconds to parse.
         let result = await Task.detached(priority: .userInitiated) {
             let channels = M3UParser.parse(text)
@@ -91,6 +104,7 @@ final class PlaylistStore: ObservableObject {
         }.value
         guard !result.channels.isEmpty else { return false }
         shownText = text
+        shownURL = url
         channels = result.channels
         groups = result.groups
         channelsByID = result.byID

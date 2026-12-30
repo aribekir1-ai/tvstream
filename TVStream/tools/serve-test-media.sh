@@ -1,6 +1,7 @@
 #!/bin/bash
-# Generates and serves the streams used by TVStreamUITests. Needs ffmpeg and npx.
+# Generates and serves the streams used by TVStreamUITests. Needs ffmpeg and node.
 set -euo pipefail
+tools="$(cd "$(dirname "$0")" && pwd)"
 dir="$(mktemp -d)"
 cd "$dir"
 
@@ -45,8 +46,7 @@ http://localhost:8000/episode1.mkv?cirak
 http://localhost:8000/live/missing.ts
 M3U
 
-# http-server supports range requests, which seeking needs.
-npx --yes http-server@14 . -p 8000 --silent &
+node "$tools/test-server.mjs" "$PWD" &
 # Endless real-time MPEG-TS, restarted after each client.
 serve_live() {
   while true; do
