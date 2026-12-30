@@ -5,7 +5,13 @@ struct PlayerView: View {
     /// Channels to switch between with left and right during live TV.
     private let siblings: [Channel]
     @State private var channel: Channel
+    /// Shown with a countdown when a video ends.
     @State private var nextEpisode: Channel?
+    /// The next episode of the same show, found when a video starts.
+    @State private var episodeAfter: Channel?
+    /// What the Next button opens: the next episode, or else the next video in the list.
+    @State private var following: Channel?
+    @State private var lookupTask: Task<Void, Never>?
     @State private var switchTask: Task<Void, Never>?
     @EnvironmentObject private var store: PlaylistStore
     @EnvironmentObject private var library: LibraryStore
@@ -52,7 +58,12 @@ struct PlayerView: View {
                     ProgressView().scaleEffect(1.5).allowsHitTesting(false)
                 }
                 if showOptions {
-                    TrackPickerView(model: model)
+                    TrackPickerView(
+                        model: model,
+                        nextTitle: model.isVideo ? following?.name : nil,
+                        onNext: playFollowing,
+                        onClose: closeOptions
+                    )
                         .onExitCommand { closeOptions() }
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 } else if showControls || model.phase != .playing {
@@ -73,12 +84,13 @@ struct PlayerView: View {
             if phase == .playing { library.markWatched(channel) }
             if phase == .ended {
                 library.clearProgress(channel)
-                nextEpisode = Episode.next(after: channel, in: store.channels)
+                nextEpisode = episodeAfter
             }
         }
         .onDisappear {
             hideTask?.cancel()
             switchTask?.cancel()
+            lookupTask?.cancel()
             saveProgress()
             model.stop()
         }
@@ -93,6 +105,39 @@ struct PlayerView: View {
         let resume = max((library.progress(for: target)?.position ?? 0) - 3000, 0)
         model.load(url: target.url, resumeAt: resume)
         revealControls()
+        findFollowing(target)
+    }
+
+    private func findFollowing(_ current: Channel) {
+        episodeAfter = nil
+        following = nil
+        let all = store.channels
+        let siblings = siblings
+        lookupTask?.cancel()
+        lookupTask = Task {
+            // Off the main thread: this reads every title in the playlist.
+            let episode = await Task.detached { Episode.next(after: current, in: all) }.value
+            guard !Task.isCancelled else { return }
+            episodeAfter = episode
+            following = episode ?? Self.videoAfter(current, in: siblings)
+        }
+    }
+
+    private static func videoAfter(_ current: Channel, in list: [Channel]) -> Channel? {
+        guard let index = list.firstIndex(where: { $0.id == current.id }) else { return nil }
+        // Some links don't say what they are; only follow those from another one like it.
+        let hint = StreamHint(url: current.url)
+        return list[(index + 1)...].first {
+            let candidate = StreamHint(url: $0.url)
+            return candidate == .video || (candidate == .unknown && hint == .unknown)
+        }
+    }
+
+    private func playFollowing() {
+        guard let following else { return }
+        saveProgress()
+        showOptions = false
+        play(following)
     }
 
     private func saveProgress() {
@@ -133,6 +178,11 @@ struct PlayerView: View {
             guard model.phase != .loading, model.scrubTarget == nil else { break }
             model.refreshTracks()
             showOptions = true
+        case .hideControls:
+            guard model.scrubTarget == nil else { return }
+            hideTask?.cancel()
+            showControls = false
+            return
         case .skip(let direction, _) where !model.isVideo:
             switchChannel(by: direction)
         case .skip(let direction, let repeats):
@@ -229,7 +279,7 @@ struct PlayerView: View {
             Text(model.scrubTarget != nil
                  ? "Click to play from here   ·   Back to cancel"
                  : model.isVideo
-                 ? "Circle the wheel to fast-forward   ·   ◀ ▶ skip 10 seconds   ·   ▼ speed, audio and subtitles"
+                 ? "Circle the wheel to fast-forward   ·   ◀ ▶ skip 10 seconds   ·   ▼ next video, speed and subtitles"
                  : "◀ ▶ change channel   ·   ▼ audio and subtitles")
                 .font(.caption)
                 .foregroundStyle(.secondary)

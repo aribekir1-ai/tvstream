@@ -82,12 +82,25 @@ final class PlaybackUITests: XCTestCase {
         remote.press(.down)
         let twice = app.buttons["speed-2×"]
         XCTAssertTrue(twice.waitForExistence(timeout: 5))
-        for _ in 0..<8 where !twice.hasFocus { remote.press(.right); usleep(300_000) }
+        let next = app.buttons["next-video"]
+        waitUntil("Next has focus", timeout: 5) { next.hasFocus }
+        remote.press(.down)
+        let normal = app.buttons["speed-1×"]
+        for _ in 0..<10 where !twice.hasFocus {
+            usleep(400_000)
+            if twice.hasFocus { break }
+            let focused = app.buttons.matching(NSPredicate(format: "hasFocus == true")).firstMatch
+            remote.press((focused.exists ? focused : normal).frame.midX < twice.frame.midX ? .right : .left)
+        }
         XCTAssertTrue(twice.hasFocus)
         remote.press(.select)
         capture("options")
-        remote.press(.menu)
+        // Up goes to the Next row, then closes the panel.
+        remote.press(.up)
+        waitUntil("Next has focus again", timeout: 5) { next.hasFocus }
+        remote.press(.up)
         waitUntil("options close", timeout: 5) { !twice.exists }
+        XCTAssertTrue(player.exists)
         waitUntil("speed is 2x", timeout: 5) { status.last == "2×" }
         let speed = measuredSpeed()
         print("MEASURED_SPEED \(speed)")
@@ -157,6 +170,19 @@ final class PlaybackUITests: XCTestCase {
         capture("wheel")
         remote.press(.select)
         waitUntil("plays from wheel target", timeout: 15) { status.first == "Playing" && seconds() > target }
+    }
+
+    func testNextButtonOpensFollowingVideo() {
+        open("Movie MKV")
+        remote.press(.down)
+        let next = app.buttons["next-video"]
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        capture("next button")
+        XCTAssertTrue(next.label.contains("Movie MP4"), next.label)
+        waitUntil("Next has focus", timeout: 5) { next.hasFocus }
+        remote.press(.select)
+        waitUntil("next video opens", timeout: 5) { app.staticTexts["Movie MP4"].exists && !next.exists }
+        waitUntil("next video plays") { status.first == "Playing" && seconds() >= 1 }
     }
 
     func testMP4Plays() {

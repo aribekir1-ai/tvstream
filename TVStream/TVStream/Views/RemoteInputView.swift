@@ -5,6 +5,7 @@ import UIKit
 enum RemoteCommand {
     case playPause
     case openOptions
+    case hideControls
     /// -1 for back, 1 for forward. `repeats` counts up while the button is held.
     case skip(direction: Int, repeats: Int)
     case wheel(turns: Double, speed: Double)
@@ -63,7 +64,7 @@ struct RemoteInputView: UIViewRepresentable {
         override init(frame: CGRect) {
             super.init(frame: frame)
             for direction in [UISwipeGestureRecognizer.Direction.down, .up] {
-                let swipe = UISwipeGestureRecognizer(target: self, action: #selector(swiped))
+                let swipe = UISwipeGestureRecognizer(target: self, action: #selector(swiped(_:)))
                 swipe.direction = direction
                 addGestureRecognizer(swipe)
             }
@@ -79,9 +80,11 @@ struct RemoteInputView: UIViewRepresentable {
 
         required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-        @objc private func swiped() {
+        @objc private func swiped(_ recognizer: UISwipeGestureRecognizer) {
             // Circling the ring also looks like a swipe down or up.
-            if isActive, !isScrubbing, !tracker.startedOnRing { onCommand(.openOptions) }
+            if isActive, !isScrubbing, !tracker.startedOnRing {
+                onCommand(recognizer.direction == .up ? .hideControls : .openOptions)
+            }
         }
 
         @objc private func cancelled() { onCommand(.cancelScrub) }
@@ -134,7 +137,8 @@ struct RemoteInputView: UIViewRepresentable {
                 case .playPause where UserDefaults.standard.bool(forKey: "simulateWheel"): simulateWheel()
                 #endif
                 case .playPause, .select: onCommand(.playPause)
-                case .upArrow, .downArrow: onCommand(.openOptions)
+                case .downArrow: onCommand(.openOptions)
+                case .upArrow: onCommand(.hideControls)
                 case .leftArrow: startRepeating(direction: -1)
                 case .rightArrow: startRepeating(direction: 1)
                 default: unhandled.insert(press)
