@@ -15,9 +15,14 @@ permissions:
 
 jobs:
   build:
-    name: Build and try in the simulators
-    runs-on: macos-15
+    # Two runner types: whichever GitHub has free picks the job up. Both do the same work.
+    name: Build and try in the simulators (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-14]
     steps:
       - name: Check out
         uses: actions/checkout@v4
@@ -29,6 +34,12 @@ jobs:
 
       - name: Show Xcode version and SDKs
         run: |
+          # The project needs Xcode 16 or newer; older runner images default to Xcode 15.
+          MAJOR=$(xcodebuild -version | head -n 1 | sed -E "s/Xcode ([0-9]+).*/\\1/")
+          if [ "$MAJOR" -lt 16 ]; then
+            NEWEST=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -n 1)
+            [ -n "$NEWEST" ] && sudo xcode-select -s "$NEWEST"
+          fi
           xcodebuild -version
           xcodebuild -showsdks
 
@@ -43,7 +54,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: TVStreamOne-ipa
+          name: TVStreamOne-ipa-${{ matrix.os }}
           path: TVStreamOne-*.ipa
           if-no-files-found: warn
 
@@ -85,7 +96,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: screens-and-logs
+          name: screens-and-logs-${{ matrix.os }}
           path: |
             shots
             *.log

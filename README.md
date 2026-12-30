@@ -24,8 +24,8 @@ No Mac is needed. The repository builds itself on GitHub's macOS runners.
 
 1. Push this folder (the one containing `TVStreamOne.xcodeproj`) as the root of a GitHub repository.
 2. Open the **Actions** tab. The **Build** workflow starts on every push; you can also start it by hand with **Run workflow**.
-3. One job runs. It builds tvOS, then iOS, and uploads the artifact `TVStreamOne-ipa` with `TVStreamOne-tvOS.ipa` and `TVStreamOne-iOS.ipa` (both unsigned).
-4. If a build fails, the step prints every unique `error:` line and repeats them as notices on the run page, so you do not have to read the whole log. The full logs are in the `screens-and-logs` artifact.
+3. The same job runs on two runner types (`macos-15` and `macos-14`), so a busy one does not block the build. It builds tvOS, then iOS, and uploads the artifact `TVStreamOne-ipa-<runner>` with `TVStreamOne-tvOS.ipa` and `TVStreamOne-iOS.ipa` (both unsigned).
+4. If a build fails, the step prints every unique `error:` line and repeats them as notices on the run page, so you do not have to read the whole log. The full logs are in the `screens-and-logs-<runner>` artifact.
 
 The workflow runs:
 
@@ -40,7 +40,7 @@ xcodebuild -project TVStreamOne.xcodeproj -scheme TVStreamOne -configuration Rel
 
 ### Simulator check
 
-After the two builds, the same job builds the app for the iOS and tvOS simulators, starts `tools/demo-server.mjs`, opens the welcome screen, every tab and the player, and fails if the app stops running. The pictures are uploaded in the `screens-and-logs` artifact and pushed to the branches `tvstream-one-screens-iOS` / `tvstream-one-screens-tvOS`.
+After the two builds, the same job builds the app for the iOS and tvOS simulators, starts `tools/demo-server.mjs`, opens the welcome screen, every tab and the player, and fails if the app stops running. The pictures are uploaded in the `screens-and-logs-<runner>` artifact and pushed to the branches `tvstream-one-screens-iOS` / `tvstream-one-screens-tvOS`.
 
 ### Build on a Mac
 
