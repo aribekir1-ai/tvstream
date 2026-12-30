@@ -1,0 +1,107 @@
+name: Build
+
+on:
+  push:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build (${{ matrix.platform }})
+    runs-on: macos-15
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: tvOS
+            sdk: appletvos
+          - platform: iOS
+            sdk: iphoneos
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Check project files
+        run: |
+          node tools/verify-pbxproj.mjs
+          node tools/check-swift.mjs
+
+      - name: Show Xcode version and SDKs
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks
+
+      - name: Install ${{ matrix.platform }} platform if missing
+        run: |
+          if xcodebuild -showsdks | grep -q -- "-sdk ${{ matrix.sdk }}"; then
+            echo "${{ matrix.platform }} SDK is available."
+          else
+            echo "${{ matrix.platform }} SDK is missing, downloading it."
+            xcodebuild -downloadPlatform ${{ matrix.platform }}
+            xcodebuild -showsdks
+          fi
+
+      - name: Build ${{ matrix.platform }}
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project TVStreamOne.xcodeproj \
+            -scheme TVStreamOne \
+            -configuration Release \
+            -destination "generic/platform=${{ matrix.platform }}" \
+            -derivedDataPath build/dd \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            -skipPackagePluginValidation \
+            build 2>&1 | tee build.log
+
+      - name: COMPILE ERRORS (${{ matrix.platform }})
+        if: failure()
+        run: |
+          if [ ! -f build.log ]; then echo "build.log was not created; the failure happened before the build step."; exit 0; fi
+          grep -E "error:|BUILD FAILED|xcodebuild: error|Could not resolve|Undefined symbol|ld: " build.log \
+            | sed -E "s#^.*/TVStreamOne/TVStreamOne/##" | cut -c1-320 | awk '!seen[$0]++' | head -320 > errors.txt || true
+          [ -s errors.txt ] || tail -n 40 build.log | cut -c1-320 > errors.txt
+          echo "==================== unique error lines ===================="
+          cat errors.txt
+          # Also as notices, so the errors can be read from the run page without signing in.
+          split -l 40 errors.txt chunk-
+          for f in chunk-*; do
+            echo "::notice title=${{ matrix.platform }} $f::$(sed -e 's/%/%25/g' "$f" | awk '{printf "%s%%0A", $0}')"
+          done
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log-${{ matrix.platform }}
+          path: build.log
+          if-no-files-found: warn
+
+      - name: Package unsigned ipa
+        run: |
+          set -euo pipefail
+          APP="$(find build/dd/Build/Products -maxdepth 2 -type d -name '*.app' | head -n 1)"
+          if [ -z "$APP" ]; then
+            echo "No .app bundle was produced."
+            find build/dd/Build/Products -maxdepth 2 || true
+            exit 1
+          fi
+          echo "Packaging $APP"
+          rm -rf Payload
+          mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry "TVStreamOne-${{ matrix.platform }}.ipa" Payload
+          ls -lh "TVStreamOne-${{ matrix.platform }}.ipa"
+
+      - name: Upload ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: TVStreamOne-${{ matrix.platform }}
+          path: TVStreamOne-${{ matrix.platform }}.ipa
+          if-no-files-found: error
