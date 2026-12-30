@@ -4,6 +4,9 @@ struct SettingsView: View {
     @EnvironmentObject private var store: PlaylistStore
     @Environment(\.dismiss) private var dismiss
 
+    private static let version =
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
+
     var body: some View {
         VStack(alignment: .leading, spacing: 40) {
             Text("Playlist")
@@ -49,6 +52,10 @@ struct SettingsView: View {
             }
 
             Spacer()
+
+            Text("Version \(Self.version)")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
         .padding(80)
         .frame(maxWidth: 1200, alignment: .leading)

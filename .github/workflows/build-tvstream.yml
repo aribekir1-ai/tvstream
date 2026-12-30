@@ -126,3 +126,31 @@ jobs:
           name: ui-test-screenshots
           path: ${{ runner.temp }}/screenshots
           retention-days: 7
+
+  release:
+    name: Publish new version
+    needs: [build, ui-test]
+    if: github.event_name == 'push' && (github.ref_name == 'main' || github.ref_name == 'vlc-player')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: TVStream-ipa
+
+      # Runs on every push, but only publishes when MARKETING_VERSION has changed.
+      - name: Create release
+        run: |
+          version=$(grep -m1 -oP 'MARKETING_VERSION = \K[0-9.]+' TVStream/TVStream.xcodeproj/project.pbxproj)
+          if gh release view "v$version" > /dev/null 2>&1; then
+            echo "v$version is already published"; exit 0
+          fi
+          # atvloadly picks the Apple TV build by "tvOS" in the file name.
+          mv TVStream.ipa TVStream-tvOS.ipa
+          gh release create "v$version" TVStream-tvOS.ipa --target "$GITHUB_SHA" \
+            --title "TVStream $version" --notes-file TVStream/RELEASE_NOTES.md --latest

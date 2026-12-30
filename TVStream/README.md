@@ -121,6 +121,15 @@ hardware, so this project does not use them.
 
 ## Install without the App Store
 
+### Updates through atvloadly
+
+On atvloadly's install page choose **Source**, enter
+`https://github.com/aribekir1-ai/tvstream`, pick `TVStream-tvOS.ipa` and turn on
+**Install updates automatically**. To publish an update, raise `MARKETING_VERSION` in the
+Xcode project and push; CI creates the release once every test passes.
+
+Direct download: <https://github.com/aribekir1-ai/tvstream/releases/latest/download/TVStream-tvOS.ipa>
+
 ### Option A - Xcode direct (needs a Mac)
 
 With the Apple TV on the same network and paired, Run installs straight to the
