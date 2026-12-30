@@ -289,16 +289,21 @@ final class PlaybackUITests: XCTestCase {
         XCTAssertTrue(button.hasFocus, app.debugDescription)
     }
 
+    /// Names of the cards on screen, in reading order.
     private func shownChannels() -> [String] {
-        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'channel-'"))
-            .allElementsBoundByIndex
-            .map { (name: String($0.identifier.dropFirst("channel-".count)), frame: $0.frame) }
+        let query = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'channel-'"))
+        var cards: [(name: String, frame: CGRect)] = []
+        for element in query.allElementsBoundByIndex {
+            let name = String(element.identifier.dropFirst("channel-".count))
+            cards.append((name: name, frame: element.frame))
+        }
+        cards.sort { first, second in
             // Cards in a row share a centre but not a height.
-            .sorted {
-                abs($0.frame.midY - $1.frame.midY) > 50
-                    ? $0.frame.midY < $1.frame.midY : $0.frame.minX < $1.frame.minX
-            }
-            .map(\.name)
+            let distance: CGFloat = first.frame.midY - second.frame.midY
+            if abs(distance) > 50 { return distance < 0 }
+            return first.frame.minX < second.frame.minX
+        }
+        return cards.map { $0.name }
     }
 
     func testRecentlyAddedUsesProviderDates() {
