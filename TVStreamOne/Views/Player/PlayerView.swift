@@ -4,6 +4,8 @@ import UIKit
 struct PlayerView: View {
     /// Channels to switch between with left and right during live TV.
     @State private var siblings: [Channel]
+    /// The channels left and right switch between. Worked out once: the list can be long.
+    @State private var liveSiblings: [Channel]
     @State private var channel: Channel
     /// Shown with a countdown when a video ends.
     @State private var nextEpisode: Channel?
@@ -13,7 +15,7 @@ struct PlayerView: View {
     @State private var following: Channel?
     @State private var lookupTask: Task<Void, Never>?
     @State private var switchTask: Task<Void, Never>?
-    @EnvironmentObject private var store: PlaylistStore
+    @EnvironmentObject private var catalog: Catalog
     @EnvironmentObject private var library: LibraryStore
     @EnvironmentObject private var guide: GuideStore
     @EnvironmentObject private var settings: AppSettings
@@ -27,6 +29,7 @@ struct PlayerView: View {
     init(channel: Channel, siblings: [Channel]) {
         _channel = State(initialValue: channel)
         _siblings = State(initialValue: siblings)
+        _liveSiblings = State(initialValue: siblings.filter { StreamHint(url: $0.url) != .video })
     }
 
     private var failure: String? {
@@ -114,7 +117,10 @@ struct PlayerView: View {
         }
         .onChange(of: settings.aspectMode) { _, mode in model.apply(aspect: mode) }
         .onChange(of: scenePhase) { _, phase in
+            // iPhone and iPad keep playing the sound in the background.
+            #if os(tvOS)
             if phase == .background { model.pause() }
+            #endif
         }
         .onChange(of: model.position / 10_000) { saveProgress() }
         .onChange(of: model.phase) { _, phase in
@@ -125,7 +131,7 @@ struct PlayerView: View {
             }
         }
         // A video can be started before the whole playlist has been read.
-        .onChange(of: store.revision) { findFollowing(channel) }
+        .onChange(of: catalog.revision) { findFollowing(channel) }
         .onDisappear {
             hideTask?.cancel()
             switchTask?.cancel()
@@ -150,7 +156,8 @@ struct PlayerView: View {
     }
 
     private func findFollowing(_ current: Channel) {
-        let all = store.channels
+        // Only what the catalog shows, so hidden and locked groups are left out.
+        let all = catalog.snapshot.all
         let siblings = siblings
         lookupTask?.cancel()
         lookupTask = Task {
@@ -182,11 +189,6 @@ struct PlayerView: View {
     private func saveProgress() {
         guard model.isVideo, model.phase == .playing || model.phase == .paused else { return }
         library.saveProgress(channel, position: model.position, duration: model.duration)
-    }
-
-    /// The channels left and right switch between.
-    private var liveSiblings: [Channel] {
-        siblings.filter { StreamHint(url: $0.url) != .video }
     }
 
     /// Seconds one skip press moves.

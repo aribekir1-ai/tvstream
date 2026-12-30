@@ -57,6 +57,7 @@ struct RootView: View {
             PlayerView(channel: request.channel, siblings: request.siblings)
         }
         .modifier(StartupPreviewSaver())
+        .modifier(DebugAutoplay())
     }
 
     private var tabs: some View {
@@ -85,5 +86,28 @@ struct RootView: View {
         case .search: SearchView()
         case .settings: SettingsView()
         }
+    }
+}
+
+/// Debug builds only: the launch argument `-debugPlay <name>` opens the player on the entry
+/// with that name. The Screens workflow uses it, since nothing can press buttons there.
+private struct DebugAutoplay: ViewModifier {
+    @EnvironmentObject private var catalog: Catalog
+    @EnvironmentObject private var player: PlayerCoordinator
+    @State private var isDone = false
+
+    func body(content: Content) -> some View {
+        #if DEBUG
+        content.task(id: catalog.revision) {
+            guard !isDone,
+                  let name = UserDefaults.standard.string(forKey: "debugPlay"),
+                  let channel = catalog.snapshot.all.first(where: { $0.name == name })
+            else { return }
+            isDone = true
+            player.play(channel, siblings: catalog.snapshot.live)
+        }
+        #else
+        content
+        #endif
     }
 }

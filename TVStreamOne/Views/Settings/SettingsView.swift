@@ -6,6 +6,7 @@ struct SettingsView: View {
     @EnvironmentObject private var profiles: ProfileStore
     @EnvironmentObject private var settings: AppSettings
     @EnvironmentObject private var parental: ParentalControl
+    @Environment(\.scenePhase) private var scenePhase
 
     /// The playlist editor sheet: a new playlist when `profile` is nil.
     private struct EditorTarget: Identifiable {
@@ -139,6 +140,17 @@ struct SettingsView: View {
             Button("Cancel", role: .cancel) {}
         } message: { action in
             Text(action.message)
+        }
+        // The PIN authorisation only lasts while this screen stays in front.
+        .onDisappear {
+            isAuthorized = false
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background {
+                isAuthorized = false
+                pendingAction = nil
+                pinFlow = nil
+            }
         }
     }
 

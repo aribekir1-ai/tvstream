@@ -1,3 +1,4 @@
+import AVFoundation
 import SwiftUI
 import UIKit
 import VLCKitSPM
@@ -106,6 +107,11 @@ final class PlaybackModel: NSObject, ObservableObject {
         media.addOption(":subsdec-encoding=Windows-1254")
         if resumeAt > 0 { media.addOption(":start-time=\(resumeAt / 1000)") }
         player.media = media
+        #if os(iOS)
+        // Sound even with the silent switch on, and when the screen locks.
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
+        try? AVAudioSession.sharedInstance().setActive(true)
+        #endif
         player.play()
         UIApplication.shared.isIdleTimerDisabled = true
 

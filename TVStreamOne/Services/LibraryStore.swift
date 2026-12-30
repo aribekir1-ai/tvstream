@@ -79,6 +79,7 @@ final class LibraryStore: ObservableObject {
             watched.remove(key)
             watchedOrder.removeAll { $0 == key }
         }
+        revision += 1
     }
 
     func finish(_ channel: Channel) {

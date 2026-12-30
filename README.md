@@ -12,8 +12,10 @@ You bring your own playlist: the app ships with no channels and no content.
 - Search across everything, tolerant of accents and Turkish characters.
 - Favorites, recently watched and Continue Watching with saved positions and watched marks.
 - TV guide (XMLTV) with now and next information.
-- Profiles and parental controls with a PIN.
-- VLC-based player: almost every stream format, audio and subtitle track selection, external subtitles (SRT is converted to WebVTT), playback speed, and background audio on iPhone and iPad.
+- Parental controls: a PIN, locked groups that show only after the PIN is entered, and hidden groups.
+- VLC-based player: almost every stream format, audio and subtitle track selection, playback speed, picture size (fit, fill, stretch), a sleep timer, and automatic play of the next episode.
+- Several playlists side by side: switch, edit or remove them in Settings.
+- Turkish and English interface.
 - Automatic playlist refresh with visible progress.
 
 ## Build with GitHub Actions
@@ -22,10 +24,8 @@ No Mac is needed. The repository builds itself on GitHub's macOS runners.
 
 1. Push this folder (the one containing `TVStreamOne.xcodeproj`) as the root of a GitHub repository.
 2. Open the **Actions** tab. The **Build** workflow starts on every push; you can also start it by hand with **Run workflow**.
-3. Two jobs run, **Build (tvOS)** and **Build (iOS)**. Each one uploads:
-   - `TVStreamOne-tvOS` / `TVStreamOne-iOS`: the unsigned `.ipa`,
-   - `build-log-tvOS` / `build-log-iOS`: the full `xcodebuild` log.
-4. If a build fails, open the job and expand the step named **COMPILE ERRORS**. It lists every unique `error:` line, so you do not have to read the whole log.
+3. One job runs. It builds tvOS, then iOS, and uploads the artifact `TVStreamOne-ipa` with `TVStreamOne-tvOS.ipa` and `TVStreamOne-iOS.ipa` (both unsigned).
+4. If a build fails, the step prints every unique `error:` line and repeats them as notices on the run page, so you do not have to read the whole log. The full logs are in the `screens-and-logs` artifact.
 
 The workflow runs:
 
@@ -37,6 +37,10 @@ xcodebuild -project TVStreamOne.xcodeproj -scheme TVStreamOne -configuration Rel
 ```
 
 (and the same with `generic/platform=iOS`), then zips `Payload/TVStreamOne.app` into the `.ipa`.
+
+### Simulator check
+
+After the two builds, the same job builds the app for the iOS and tvOS simulators, starts `tools/demo-server.mjs`, opens the welcome screen, every tab and the player, and fails if the app stops running. The pictures are uploaded in the `screens-and-logs` artifact and pushed to the branches `tvstream-one-screens-iOS` / `tvstream-one-screens-tvOS`.
 
 ### Build on a Mac
 
@@ -68,9 +72,9 @@ TVStreamOne/                  sources (a synchronized folder: every file in it i
   Models/                     channels, sections, episodes, tracks
   Services/                   playlist loading and parsing, library, guide, playback
   Views/                      screens, the player, shared components
-docs/CONTRACT.md              the internal contract the app was built against
+docs/CONTRACT.md              how the app is split into areas, and the interfaces between them
 tools/                        checks that run without a Mac (Node.js and Python)
-.github/workflows/build.yml   the GitHub Actions build
+.github/workflows/build.yml   the GitHub Actions job: both unsigned .ipa files, then a run in both simulators
 ```
 
 New Swift files only need to be placed inside `TVStreamOne/`; the project file does not list sources one by one.
@@ -87,6 +91,8 @@ All tools run on any machine with Node.js 18 or newer (and Python 3 for the icon
 | `node tools/verify-subtitles.mjs` | SRT to WebVTT conversion and subtitle language matching |
 | `node tools/verify-speed.mjs` | Playback speed steps and labels |
 | `python tools/make-icon.py` | Regenerates the iOS app icon |
+| `node tools/extract-strings.mjs TVStreamOne --missing TVStreamOne/Localizable.xcstrings` | Lists interface strings that have no translation yet |
+| `node tools/demo-server.mjs` | Serves a made-up playlist and TV guide on port 8000, for trying the app in a simulator |
 
 The first two also run at the start of every GitHub Actions build.
 

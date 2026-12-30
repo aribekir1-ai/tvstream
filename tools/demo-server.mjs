@@ -1,5 +1,6 @@
 // Serves a small made-up playlist with a TV guide, for trying the app in the simulator.
-// Nothing here plays: the stream links answer 404. Usage: node tools/demo-server.mjs [port]
+// Only "Test Pattern" and "Sample Film" play: they forward to Apple's public test stream.
+// Every other stream link answers 404. Usage: node tools/demo-server.mjs [port]
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 
@@ -14,6 +15,10 @@ let n = 100;
 for (const [group, names] of Object.entries(live)) for (const name of names) add(group, name, `/live/u/p/${++n}.ts`, `ch${n}`);
 const films = { Action: ["Night Run", "Steel Harbor", "Last Signal", "Kırmızı Hat"], Comedy: ["Two Left Feet", "Office Party", "Komşular"], Drama: ["Quiet Rooms", "The Long Winter", "Yağmur Sonrası"] };
 for (const [group, names] of Object.entries(films)) for (const name of names) add(group, name, `/movie/u/p/${++n}.mkv`);
+// Two entries that really play, for checking the player.
+const sample = "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_ts/master.m3u8";
+add("News", "Test Pattern", "/live/u/p/900.m3u8", "ch900");
+add("Action", "Sample Film", "/movie/u/p/901.m3u8");
 for (const season of [1, 2]) for (const episode of [1, 2, 3]) add("Series", `Demo Show S0${season}E0${episode}`, `/series/u/p/${++n}.mkv`);
 for (const episode of [1, 2, 3, 4]) add("Diziler", `Çırak Bölüm ${episode}`, `/series/u/p/${++n}.mkv`);
 for (const episode of [1, 2]) add("Diziler", `Kuzey Yıldızı 1. Sezon ${episode}. Bölüm`, `/series/u/p/${++n}.mkv`);
@@ -43,5 +48,6 @@ createServer((request, response) => {
   if (path === "/list.m3u") return response.writeHead(200, { "Content-Type": "audio/x-mpegurl; charset=utf-8" }).end(playlist());
   if (path === "/guide.xml") return response.writeHead(200, { "Content-Type": "application/xml; charset=utf-8" }).end(guide());
   if (path === "/poster.png") return response.writeHead(200, { "Content-Type": "image/png", "Content-Length": poster.length }).end(poster);
+  if (path === "/live/u/p/900.m3u8" || path === "/movie/u/p/901.m3u8") return response.writeHead(302, { Location: sample }).end();
   response.writeHead(404).end();
 }).listen(port, () => console.log(`Demo playlist: ${host}/list.m3u (${entries.length} entries)`));

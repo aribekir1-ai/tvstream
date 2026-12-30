@@ -8,8 +8,11 @@ The first release of TVStream One, the universal successor of the tvOS-only TVSt
 
 - Runs on iPhone and iPad as well as Apple TV, from one app target (tvOS 17, iOS 17, iPadOS 17).
 - Touch-first layout on iPhone and iPad, in portrait and landscape; the focus-driven layout stays on Apple TV.
-- Background audio on iPhone and iPad.
-- Profiles, and parental controls protected by a PIN.
+- Home screen with shelves: Continue Watching, Favorites, Recently Added, Recent channels.
+- Separate Live TV, Movies and Series tabs, film and series pages, and a TV guide screen.
+- Several playlists, switchable in Settings.
+- Picture size (fit, fill, stretch) and a sleep timer in the player.
+- Parental controls: PIN, locked groups and hidden groups.
 - Xtream Codes accounts next to plain M3U playlist addresses.
 - A new iOS app icon and a shared accent color.
 
@@ -19,7 +22,7 @@ The first release of TVStream One, the universal successor of the tvOS-only TVSt
 - Live TV, Movies and Series sections, with seasons and episodes.
 - Favorites, recents, Continue Watching and watched marks.
 - TV guide with now and next.
-- The VLC-based player with audio and subtitle track selection, external subtitles and playback speed.
+- The VLC-based player with audio and subtitle track selection and playback speed.
 
 ### Building and installing
 

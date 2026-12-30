@@ -43,8 +43,8 @@ final class PlaylistStore: ObservableObject {
         let preview = StartupPreview.load(for: address)
         playlistURL = saved
         self.preview = preview
-        groups = preview.groups
         isLoading = !address.isEmpty
+        groups = preview.groups
     }
 
     private var address: String { playlistURL.trimmingCharacters(in: .whitespacesAndNewlines) }
