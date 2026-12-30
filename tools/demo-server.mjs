@@ -1,0 +1,47 @@
+// Serves a small made-up playlist with a TV guide, for trying the app in the simulator.
+// Nothing here plays: the stream links answer 404. Usage: node tools/demo-server.mjs [port]
+import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
+
+const port = Number(process.argv[2] ?? 8000);
+const host = `http://localhost:${port}`;
+const poster = readFileSync(new URL("../TVStreamOne/Assets.xcassets/AppIconPhone.appiconset/icon-1024.png", import.meta.url));
+
+const entries = [];
+const add = (group, name, path, id) => entries.push({ group, name, path, id });
+const live = { News: ["World News", "Haber Türk", "City 24"], Sports: ["Sports One", "Goal TV", "Racing Live"], Kids: ["Cartoon Box", "Minik TV"] };
+let n = 100;
+for (const [group, names] of Object.entries(live)) for (const name of names) add(group, name, `/live/u/p/${++n}.ts`, `ch${n}`);
+const films = { Action: ["Night Run", "Steel Harbor", "Last Signal", "Kırmızı Hat"], Comedy: ["Two Left Feet", "Office Party", "Komşular"], Drama: ["Quiet Rooms", "The Long Winter", "Yağmur Sonrası"] };
+for (const [group, names] of Object.entries(films)) for (const name of names) add(group, name, `/movie/u/p/${++n}.mkv`);
+for (const season of [1, 2]) for (const episode of [1, 2, 3]) add("Series", `Demo Show S0${season}E0${episode}`, `/series/u/p/${++n}.mkv`);
+for (const episode of [1, 2, 3, 4]) add("Diziler", `Çırak Bölüm ${episode}`, `/series/u/p/${++n}.mkv`);
+for (const episode of [1, 2]) add("Diziler", `Kuzey Yıldızı 1. Sezon ${episode}. Bölüm`, `/series/u/p/${++n}.mkv`);
+
+const playlist = () =>
+  `#EXTM3U x-tvg-url="${host}/guide.xml"\n` +
+  entries.map((e) => `#EXTINF:-1${e.id ? ` tvg-id="${e.id}"` : ""} tvg-logo="${host}/poster.png" group-title="${e.group}",${e.name}\n${host}${e.path}\n`).join("");
+
+const stamp = (date) => date.toISOString().replace(/[-:T]/g, "").slice(0, 14) + " +0000";
+const shows = ["Morning Report", "Studio Talk", "The Big Match", "Documentary Hour", "Evening News", "Late Film"];
+const guide = () => {
+  const start = Date.now() - 45 * 60000;
+  let xml = `<?xml version="1.0" encoding="UTF-8"?>\n<tv>\n`;
+  for (const e of entries.filter((e) => e.id)) xml += `<channel id="${e.id}"><display-name>${e.name}</display-name></channel>\n`;
+  entries.filter((e) => e.id).forEach((e, index) => {
+    for (let slot = 0; slot < 8; slot++) {
+      const from = new Date(start + slot * 90 * 60000);
+      const to = new Date(start + (slot + 1) * 90 * 60000);
+      xml += `<programme start="${stamp(from)}" stop="${stamp(to)}" channel="${e.id}"><title>${shows[(index + slot) % shows.length]}</title></programme>\n`;
+    }
+  });
+  return xml + "</tv>\n";
+};
+
+createServer((request, response) => {
+  const path = new URL(request.url, host).pathname;
+  if (path === "/list.m3u") return response.writeHead(200, { "Content-Type": "audio/x-mpegurl; charset=utf-8" }).end(playlist());
+  if (path === "/guide.xml") return response.writeHead(200, { "Content-Type": "application/xml; charset=utf-8" }).end(guide());
+  if (path === "/poster.png") return response.writeHead(200, { "Content-Type": "image/png", "Content-Length": poster.length }).end(poster);
+  response.writeHead(404).end();
+}).listen(port, () => console.log(`Demo playlist: ${host}/list.m3u (${entries.length} entries)`));

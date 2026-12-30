@@ -1,0 +1,110 @@
+name: Screens
+
+# Runs the app in the tvOS and iOS simulators with a made-up playlist, opens every tab,
+# checks the app is still running and publishes a picture of each screen.
+on:
+  push:
+  workflow_dispatch:
+
+concurrency:
+  group: screens-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  screens:
+    name: Screens (${{ matrix.platform }})
+    runs-on: macos-15
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: tvOS
+            device: Apple TV
+          - platform: iOS
+            device: iPhone
+    env:
+      BUNDLE: com.example.tvstream.one
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Start the demo playlist server
+        run: |
+          nohup node tools/demo-server.mjs > "$RUNNER_TEMP/server.log" 2>&1 &
+          for _ in $(seq 30); do curl -sf http://localhost:8000/list.m3u > /dev/null && exit 0; sleep 1; done
+          cat "$RUNNER_TEMP/server.log"; exit 1
+
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project TVStreamOne.xcodeproj \
+            -scheme TVStreamOne \
+            -configuration Debug \
+            -destination "generic/platform=${{ matrix.platform }} Simulator" \
+            -derivedDataPath build/sim \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            -skipPackagePluginValidation \
+            build 2>&1 | tee sim.log | tail -n 30
+
+      - name: Open every screen
+        run: |
+          set -u
+          UDID=$(xcrun simctl list devices available -j | jq -r --arg rt "${{ matrix.platform }}" --arg dev "${{ matrix.device }}" \
+            '[.devices | to_entries[] | select(.key | contains("SimRuntime." + $rt)) | .value[] | select(.name | startswith($dev))] | last | .udid')
+          echo "Simulator: $UDID"
+          APP=$(find build/sim/Build/Products -maxdepth 2 -type d -name '*.app' | head -n 1)
+          echo "App: $APP"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          DIR="shots/${GITHUB_SHA::7}"
+          mkdir -p "$DIR"
+          : > result.txt
+          shot() {
+            local name="$1"; shift
+            xcrun simctl terminate "$UDID" "$BUNDLE" > /dev/null 2>&1 || true
+            xcrun simctl launch "$UDID" "$BUNDLE" "$@" > /dev/null
+            sleep "${WAIT:-10}"
+            local state=CRASHED
+            if xcrun simctl spawn "$UDID" launchctl list | grep -q "$BUNDLE"; then state=running; fi
+            xcrun simctl io "$UDID" screenshot shot.png > /dev/null 2>&1 || true
+            sips -s format jpeg -s formatOptions 70 -Z 1400 shot.png --out "$DIR/${{ matrix.platform }}-$name.jpg" > /dev/null 2>&1 || true
+            echo "$name: $state" | tee -a result.txt
+          }
+          WAIT=14 shot welcome
+          for tab in home live movies series search settings; do
+            shot "$tab" -playlistURL http://localhost:8000/list.m3u -startupTab "$tab"
+          done
+          if grep -q CRASHED result.txt; then
+            REPORT=$(ls -t ~/Library/Logs/DiagnosticReports/TVStreamOne* 2>/dev/null | head -n 1 || true)
+            if [ -n "$REPORT" ]; then
+              grep -E '"(type|signal|subtype)"|"symbol"' "$REPORT" | head -n 45 | cut -c1-200 >> result.txt || true
+            fi
+          fi
+          echo "::notice title=${{ matrix.platform }} screens::$(sed -e 's/%/%25/g' result.txt | awk '{printf "%s%%0A", $0}')"
+          ! grep -q CRASHED result.txt
+
+      - name: Publish the pictures
+        if: always()
+        run: |
+          cd shots || exit 0
+          git init -q -b pictures
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Screens of ${GITHUB_SHA::7} (${{ matrix.platform }})"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "HEAD:refs/heads/tvstream-one-screens-${{ matrix.platform }}"
+
+      - name: Upload the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens-${{ matrix.platform }}
+          path: shots
+          if-no-files-found: warn
