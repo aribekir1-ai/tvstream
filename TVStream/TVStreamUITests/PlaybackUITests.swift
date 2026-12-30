@@ -272,7 +272,7 @@ final class PlaybackUITests: XCTestCase {
     private func moveFocus(to button: XCUIElement) {
         XCTAssertTrue(button.waitForExistence(timeout: 30), app.debugDescription)
         for _ in 0..<15 where !isFocused(button) {
-            let focused = focusedElement(in: app)
+            let focused = focusedElement
             if !focused.exists {
                 remote.press(.down)
             } else if focused.frame.midY < button.frame.midY - 30 {
@@ -287,13 +287,18 @@ final class PlaybackUITests: XCTestCase {
         XCTAssertTrue(isFocused(button), app.debugDescription)
     }
 
-    private func focusedElement(in element: XCUIElement) -> XCUIElement {
-        element.descendants(matching: .any).matching(NSPredicate(format: "hasFocus == true")).firstMatch
+    private var focusedElement: XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "hasFocus == true")).firstMatch
     }
 
-    /// A menu button reports focus on a view inside it rather than on itself.
+    /// Compares positions, because focus can be reported on a view inside a button, as in a
+    /// menu button, or around it, as in a menu row.
     private func isFocused(_ element: XCUIElement) -> Bool {
-        element.hasFocus || focusedElement(in: element).exists
+        let focused = focusedElement
+        guard focused.exists else { return false }
+        let from: CGRect = focused.frame
+        let to: CGRect = element.frame
+        return abs(from.midX - to.midX) < 10 && abs(from.midY - to.midY) < 10
     }
 
     /// Names of the cards on screen, in reading order.
