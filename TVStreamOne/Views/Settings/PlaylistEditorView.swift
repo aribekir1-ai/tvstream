@@ -106,6 +106,7 @@ struct PlaylistEditorView: View {
         }
     }
 
+    @MainActor
     private func save() {
         let source: PlaylistProfile.Source
         var fallbackName = String(localized: "My playlist")

@@ -136,7 +136,7 @@ struct SeriesView: View {
         let dates = additions.dates
         let hideWatched = settings.hideWatched
 
-        let sorted: [Show] = await Task.detached(priority: .userInitiated) {
+        let sorted: [Show] = await Task.detached(priority: .userInitiated) { () -> [Show] in
             var filtered = shows
             if let selected = selected {
                 filtered = shows.filter { $0.group == selected }

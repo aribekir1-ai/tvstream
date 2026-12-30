@@ -2,7 +2,7 @@ import SwiftUI
 
 extension View {
     /// The pages every tab can push.
-    func appRoutes() -> some View {
+    @MainActor func appRoutes() -> some View {
         navigationDestination(for: Route.self) { route in
             switch route {
             case .movie(let channel):

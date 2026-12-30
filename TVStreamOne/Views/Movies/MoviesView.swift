@@ -136,7 +136,7 @@ struct MoviesView: View {
         let dates = additions.dates
         let hideWatched = settings.hideWatched
 
-        let sorted: [Channel] = await Task.detached(priority: .userInitiated) {
+        let sorted: [Channel] = await Task.detached(priority: .userInitiated) { () -> [Channel] in
             var filtered = movies
             if let selected = selected {
                 filtered = movies.filter { $0.group == selected }

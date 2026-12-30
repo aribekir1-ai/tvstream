@@ -270,7 +270,7 @@ struct MovieDetailView: View {
     private func loadRelated() async {
         let movies = catalog.snapshot.movies
         let current = channel
-        let picked: [Channel] = await Task.detached(priority: .utility) {
+        let picked: [Channel] = await Task.detached(priority: .utility) { () -> [Channel] in
             var result: [Channel] = []
             for movie in movies where movie.group == current.group && movie.id != current.id {
                 result.append(movie)

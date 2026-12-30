@@ -651,6 +651,1926 @@
           }
         }
       }
+    },
+    "Home": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ana Sayfa"
+          }
+        }
+      }
+    },
+    "Live TV": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Canlı TV"
+          }
+        }
+      }
+    },
+    "Movies": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filmler"
+          }
+        }
+      }
+    },
+    "Search": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ara"
+          }
+        }
+      }
+    },
+    "Playlist order": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste sırası"
+          }
+        }
+      }
+    },
+    "Name": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ad"
+          }
+        }
+      }
+    },
+    "Newest first": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önce en yeniler"
+          }
+        }
+      }
+    },
+    "Fit": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sığdır"
+          }
+        }
+      }
+    },
+    "Fill": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doldur"
+          }
+        }
+      }
+    },
+    "Stretch": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uzat"
+          }
+        }
+      }
+    },
+    "Blue": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mavi"
+          }
+        }
+      }
+    },
+    "Purple": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mor"
+          }
+        }
+      }
+    },
+    "Pink": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pembe"
+          }
+        }
+      }
+    },
+    "Red": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kırmızı"
+          }
+        }
+      }
+    },
+    "Orange": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turuncu"
+          }
+        }
+      }
+    },
+    "Green": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeşil"
+          }
+        }
+      }
+    },
+    "Teal": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turkuaz"
+          }
+        }
+      }
+    },
+    "My Playlist": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listem"
+          }
+        }
+      }
+    },
+    "%lld h %lld min": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld sa %lld dk"
+          }
+        }
+      }
+    },
+    "%lld min": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld dk"
+          }
+        }
+      }
+    },
+    "Play": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oynat"
+          }
+        }
+      }
+    },
+    "Mark as Unwatched": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İzlenmedi olarak işaretle"
+          }
+        }
+      }
+    },
+    "Mark as Watched": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İzlendi olarak işaretle"
+          }
+        }
+      }
+    },
+    "Start from the Beginning": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baştan başlat"
+          }
+        }
+      }
+    },
+    "Favorite": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favori"
+          }
+        }
+      }
+    },
+    "1 episode": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 bölüm"
+          }
+        }
+      }
+    },
+    "%lld episodes": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld bölüm"
+          }
+        }
+      }
+    },
+    "More like this": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Benzerleri"
+          }
+        }
+      }
+    },
+    "%@ of %@": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ / %2$@"
+          }
+        }
+      }
+    },
+    "Director": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yönetmen"
+          }
+        }
+      }
+    },
+    "Cast": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oyuncular"
+          }
+        }
+      }
+    },
+    "Group": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grup"
+          }
+        }
+      }
+    },
+    "Resume": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Devam et"
+          }
+        }
+      }
+    },
+    "Remove favorite": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favorilerden çıkar"
+          }
+        }
+      }
+    },
+    "Mark unwatched": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İzlenmedi yap"
+          }
+        }
+      }
+    },
+    "Mark watched": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İzlendi yap"
+          }
+        }
+      }
+    },
+    "Recent Channels": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son izlenen kanallar"
+          }
+        }
+      }
+    },
+    "%lld min left": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld dk kaldı"
+          }
+        }
+      }
+    },
+    "Loading your playlist…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listeniz yükleniyor…"
+          }
+        }
+      }
+    },
+    "The playlist could not be loaded": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste yüklenemedi"
+          }
+        }
+      }
+    },
+    "Nothing to show yet": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz gösterilecek bir şey yok"
+          }
+        }
+      }
+    },
+    "Your playlist is empty. Check the playlist in Settings, or try loading it again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listeniz boş. Ayarlar'dan listeyi kontrol edin veya yeniden yüklemeyi deneyin."
+          }
+        }
+      }
+    },
+    "TV Guide": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yayın Akışı"
+          }
+        }
+      }
+    },
+    "No TV guide": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yayın akışı yok"
+          }
+        }
+      }
+    },
+    "This playlist does not come with a programme guide.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu listede yayın akışı bilgisi yok."
+          }
+        }
+      }
+    },
+    "No guide for this group": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu grup için yayın akışı yok"
+          }
+        }
+      }
+    },
+    "Show all groups": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm grupları göster"
+          }
+        }
+      }
+    },
+    "No programmes": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Program yok"
+          }
+        }
+      }
+    },
+    "The guide has nothing for your channels right now.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yayın akışında şu anda kanallarınız için bir şey yok."
+          }
+        }
+      }
+    },
+    "No programme information": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Program bilgisi yok"
+          }
+        }
+      }
+    },
+    "Favorites only": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca favoriler"
+          }
+        }
+      }
+    },
+    "All channels": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm kanallar"
+          }
+        }
+      }
+    },
+    "%lld channels": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld kanal"
+          }
+        }
+      }
+    },
+    "No favorite channels": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favori kanal yok"
+          }
+        }
+      }
+    },
+    "Press and hold a channel to add it to your favorites.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favorilerinize eklemek için bir kanala basılı tutun."
+          }
+        }
+      }
+    },
+    "Show all channels": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm kanalları göster"
+          }
+        }
+      }
+    },
+    "No live channels": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Canlı kanal yok"
+          }
+        }
+      }
+    },
+    "This playlist has no live channels.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu listede canlı kanal yok."
+          }
+        }
+      }
+    },
+    "No channels in this group": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu grupta kanal yok"
+          }
+        }
+      }
+    },
+    "Sort": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sırala"
+          }
+        }
+      }
+    },
+    "Watched hidden": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İzlenenler gizli"
+          }
+        }
+      }
+    },
+    "Hide watched": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İzlenenleri gizle"
+          }
+        }
+      }
+    },
+    "%lld movies": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld film"
+          }
+        }
+      }
+    },
+    "No movies": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Film yok"
+          }
+        }
+      }
+    },
+    "This playlist has no movies.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu listede film yok."
+          }
+        }
+      }
+    },
+    "All watched": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hepsi izlendi"
+          }
+        }
+      }
+    },
+    "You have watched every movie in this list.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu listedeki tüm filmleri izlediniz."
+          }
+        }
+      }
+    },
+    "Show watched": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İzlenenleri göster"
+          }
+        }
+      }
+    },
+    "Nothing here": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Burada bir şey yok"
+          }
+        }
+      }
+    },
+    "There are no movies in this group.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu grupta film yok."
+          }
+        }
+      }
+    },
+    "Show all": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tümünü göster"
+          }
+        }
+      }
+    },
+    "Close": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapat"
+          }
+        }
+      }
+    },
+    "Options": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seçenekler"
+          }
+        }
+      }
+    },
+    "Back %lld seconds": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld saniye geri"
+          }
+        }
+      }
+    },
+    "Previous channel": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önceki kanal"
+          }
+        }
+      }
+    },
+    "Pause": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duraklat"
+          }
+        }
+      }
+    },
+    "Forward %lld seconds": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld saniye ileri"
+          }
+        }
+      }
+    },
+    "Next channel": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonraki kanal"
+          }
+        }
+      }
+    },
+    "Position": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konum"
+          }
+        }
+      }
+    },
+    "Channels, movies, series": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kanallar, filmler, diziler"
+          }
+        }
+      }
+    },
+    "Type the name of a channel, movie or series.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir kanal, film veya dizi adı yazın."
+          }
+        }
+      }
+    },
+    "No results": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonuç yok"
+          }
+        }
+      }
+    },
+    "Nothing matches \"%@\". Check the spelling or try fewer words.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%@\" ile eşleşen bir şey yok. Yazımı kontrol edin veya daha az sözcük deneyin."
+          }
+        }
+      }
+    },
+    "%lld series": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld dizi"
+          }
+        }
+      }
+    },
+    "No series": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dizi yok"
+          }
+        }
+      }
+    },
+    "This playlist has no series.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu listede dizi yok."
+          }
+        }
+      }
+    },
+    "You have watched every series in this list.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu listedeki tüm dizileri izlediniz."
+          }
+        }
+      }
+    },
+    "There are no series in this group.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu grupta dizi yok."
+          }
+        }
+      }
+    },
+    "Continue watching": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İzlemeye devam et"
+          }
+        }
+      }
+    },
+    "Play next episode": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonraki bölümü oynat"
+          }
+        }
+      }
+    },
+    "Season %lld · Episode %lld": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld. Sezon · %lld. Bölüm"
+          }
+        }
+      }
+    },
+    "Season %lld": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld. Sezon"
+          }
+        }
+      }
+    },
+    "Mark season as unwatched": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sezonu izlenmedi olarak işaretle"
+          }
+        }
+      }
+    },
+    "Mark season as watched": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sezonu izlendi olarak işaretle"
+          }
+        }
+      }
+    },
+    "In progress": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Devam ediyor"
+          }
+        }
+      }
+    },
+    "%lld seasons": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld sezon"
+          }
+        }
+      }
+    },
+    "Locked groups": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kilitli gruplar"
+          }
+        }
+      }
+    },
+    "Hidden groups": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gizli gruplar"
+          }
+        }
+      }
+    },
+    "Locked groups are shown only after the PIN is entered.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kilitli gruplar yalnızca PIN girildikten sonra gösterilir."
+          }
+        }
+      }
+    },
+    "Hidden groups are never shown.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gizli gruplar hiçbir zaman gösterilmez."
+          }
+        }
+      }
+    },
+    "The playlist has no groups yet.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listede henüz grup yok."
+          }
+        }
+      }
+    },
+    "%lld of 4 digits entered": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4 rakamdan %lld tanesi girildi"
+          }
+        }
+      }
+    },
+    "Wrong PIN. Try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yanlış PIN. Tekrar deneyin."
+          }
+        }
+      }
+    },
+    "Delete": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sil"
+          }
+        }
+      }
+    },
+    "Enter the PIN again": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN'i tekrar girin"
+          }
+        }
+      }
+    },
+    "Choose a 4-digit PIN": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4 haneli bir PIN belirleyin"
+          }
+        }
+      }
+    },
+    "My playlist": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listem"
+          }
+        }
+      }
+    },
+    "Type": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tür"
+          }
+        }
+      }
+    },
+    "Playlist link": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste bağlantısı"
+          }
+        }
+      }
+    },
+    "Xtream login": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xtream girişi"
+          }
+        }
+      }
+    },
+    "Server, for example http://example.com:8080": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucu, örneğin http://example.com:8080"
+          }
+        }
+      }
+    },
+    "Username": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanıcı adı"
+          }
+        }
+      }
+    },
+    "Password": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola"
+          }
+        }
+      }
+    },
+    "Use the server address, username and password from your provider.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sağlayıcınızın verdiği sunucu adresini, kullanıcı adını ve parolayı kullanın."
+          }
+        }
+      }
+    },
+    "https://example.com/list.m3u": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://example.com/list.m3u"
+          }
+        }
+      }
+    },
+    "Playlist link (M3U or M3U8)": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste bağlantısı (M3U veya M3U8)"
+          }
+        }
+      }
+    },
+    "The link must start with http:// or https://": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantı http:// veya https:// ile başlamalıdır"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaydet"
+          }
+        }
+      }
+    },
+    "Edit playlist": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listeyi düzenle"
+          }
+        }
+      }
+    },
+    "Enter the server address.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucu adresini girin."
+          }
+        }
+      }
+    },
+    "The server address is not valid. It should look like http://example.com:8080": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucu adresi geçerli değil. http://example.com:8080 gibi görünmelidir"
+          }
+        }
+      }
+    },
+    "Enter the username.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanıcı adını girin."
+          }
+        }
+      }
+    },
+    "Enter the password.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parolayı girin."
+          }
+        }
+      }
+    },
+    "Enter the playlist link.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste bağlantısını girin."
+          }
+        }
+      }
+    },
+    "The link is not valid. It must start with http:// or https:// and contain a server name.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantı geçerli değil. http:// veya https:// ile başlamalı ve bir sunucu adı içermelidir."
+          }
+        }
+      }
+    },
+    "This clears recently watched items and all resume positions.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu işlem son izlenenleri ve tüm kaldığınız yerleri temizler."
+          }
+        }
+      }
+    },
+    "This removes every watched mark.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu işlem tüm izlendi işaretlerini kaldırır."
+          }
+        }
+      }
+    },
+    "This removes all favorites.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu işlem tüm favorileri kaldırır."
+          }
+        }
+      }
+    },
+    "English": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İngilizce"
+          }
+        }
+      }
+    },
+    "Turkish": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Türkçe"
+          }
+        }
+      }
+    },
+    "German": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Almanca"
+          }
+        }
+      }
+    },
+    "French": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fransızca"
+          }
+        }
+      }
+    },
+    "Spanish": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İspanyolca"
+          }
+        }
+      }
+    },
+    "Italian": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İtalyanca"
+          }
+        }
+      }
+    },
+    "Dutch": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Felemenkçe"
+          }
+        }
+      }
+    },
+    "Portuguese": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Portekizce"
+          }
+        }
+      }
+    },
+    "Russian": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rusça"
+          }
+        }
+      }
+    },
+    "Arabic": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arapça"
+          }
+        }
+      }
+    },
+    "Use this playlist": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu listeyi kullan"
+          }
+        }
+      }
+    },
+    "Edit": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Düzenle"
+          }
+        }
+      }
+    },
+    "Delete this playlist?": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu liste silinsin mi?"
+          }
+        }
+      }
+    },
+    "\"%@\" will be removed from this device. Favorites and watched marks stay.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%@\" bu cihazdan kaldırılacak. Favoriler ve izlendi işaretleri kalır."
+          }
+        }
+      }
+    },
+    "Are you sure?": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Emin misiniz?"
+          }
+        }
+      }
+    },
+    "Playlists": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listeler"
+          }
+        }
+      }
+    },
+    "Add a playlist link or an Xtream login to start watching.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İzlemeye başlamak için bir liste bağlantısı veya Xtream girişi ekleyin."
+          }
+        }
+      }
+    },
+    "Choose a playlist to use, edit or delete it.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanmak, düzenlemek veya silmek için bir liste seçin."
+          }
+        }
+      }
+    },
+    "Active": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etkin"
+          }
+        }
+      }
+    },
+    "Xtream login: %@ at %@": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xtream girişi: %2$@ üzerinde %1$@"
+          }
+        }
+      }
+    },
+    "Updating the playlist…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste güncelleniyor…"
+          }
+        }
+      }
+    },
+    "%lld entries in %lld groups": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$lld grupta %1$lld öğe"
+          }
+        }
+      }
+    },
+    "Refresh now": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şimdi yenile"
+          }
+        }
+      }
+    },
+    "Refresh automatically": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otomatik yenile"
+          }
+        }
+      }
+    },
+    "Current playlist": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geçerli liste"
+          }
+        }
+      }
+    },
+    "Every %lld minutes": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld dakikada bir"
+          }
+        }
+      }
+    },
+    "Every hour": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saatte bir"
+          }
+        }
+      }
+    },
+    "Every %lld hours": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld saatte bir"
+          }
+        }
+      }
+    },
+    "Start on": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Açılış bölümü"
+          }
+        }
+      }
+    },
+    "Hide watched movies and series": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İzlenen film ve dizileri gizle"
+          }
+        }
+      }
+    },
+    "General": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Genel"
+          }
+        }
+      }
+    },
+    "Play the next episode automatically": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonraki bölümü otomatik oynat"
+          }
+        }
+      }
+    },
+    "Skip step": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atlama süresi"
+          }
+        }
+      }
+    },
+    "%lld seconds": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld saniye"
+          }
+        }
+      }
+    },
+    "Audio language": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses dili"
+          }
+        }
+      }
+    },
+    "Automatic": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otomatik"
+          }
+        }
+      }
+    },
+    "Playback": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oynatma"
+          }
+        }
+      }
+    },
+    "The language is used when a stream offers it. You can still change tracks while watching.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu dil, yayın sunduğunda kullanılır. İzlerken ses parçasını yine de değiştirebilirsiniz."
+          }
+        }
+      }
+    },
+    "Accent color": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vurgu rengi"
+          }
+        }
+      }
+    },
+    "Appearance": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görünüm"
+          }
+        }
+      }
+    },
+    "Lock now": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şimdi kilitle"
+          }
+        }
+      }
+    },
+    "Unlock locked groups": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kilitli grupların kilidini aç"
+          }
+        }
+      }
+    },
+    "Change PIN": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN'i değiştir"
+          }
+        }
+      }
+    },
+    "Remove PIN": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN'i kaldır"
+          }
+        }
+      }
+    },
+    "Set a PIN": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN belirle"
+          }
+        }
+      }
+    },
+    "Parental controls": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ebeveyn denetimleri"
+          }
+        }
+      }
+    },
+    "Locked groups appear only after the PIN is entered. Hidden groups never appear.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kilitli gruplar yalnızca PIN girildikten sonra görünür. Gizli gruplar hiçbir zaman görünmez."
+          }
+        }
+      }
+    },
+    "Set a PIN to lock groups. Without a PIN, locked groups stay visible.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grupları kilitlemek için bir PIN belirleyin. PIN olmadan kilitli gruplar görünür kalır."
+          }
+        }
+      }
+    },
+    "Enter your PIN": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN'inizi girin"
+          }
+        }
+      }
+    },
+    "Clear history": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geçmişi temizle"
+          }
+        }
+      }
+    },
+    "Clear watched marks": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İzlendi işaretlerini temizle"
+          }
+        }
+      }
+    },
+    "Clear favorites": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favorileri temizle"
+          }
+        }
+      }
+    },
+    "Data": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veriler"
+          }
+        }
+      }
+    },
+    "Version": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sürüm"
+          }
+        }
+      }
+    },
+    "About": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hakkında"
+          }
+        }
+      }
+    },
+    "TVStream One plays the playlists you add. It does not come with any channels.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TVStream One, eklediğiniz listeleri oynatır. Uygulamada hazır kanal bulunmaz."
+          }
+        }
+      }
+    },
+    "Welcome to TVStream One": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TVStream One'a hoş geldiniz"
+          }
+        }
+      }
+    },
+    "Watch live TV, movies and series from your own playlist on Apple TV, iPhone and iPad.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kendi listenizdeki canlı TV, film ve dizileri Apple TV, iPhone ve iPad'de izleyin."
+          }
+        }
+      }
+    },
+    "Live channels with a TV guide": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yayın akışıyla canlı kanallar"
+          }
+        }
+      }
+    },
+    "Movies and series with resume and watched marks": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaldığı yerden devam ve izlendi işaretleriyle film ve diziler"
+          }
+        }
+      }
+    },
+    "Favorites, search and several playlists": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favoriler, arama ve birden çok liste"
+          }
+        }
+      }
+    },
+    "Parental controls with a PIN": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PIN ile ebeveyn denetimleri"
+          }
+        }
+      }
+    },
+    "Loading playlist…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste yükleniyor…"
+          }
+        }
+      }
+    },
+    "You need a playlist link (M3U) or an Xtream login from your TV provider.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TV sağlayıcınızdan bir liste bağlantısı (M3U) veya Xtream girişi almanız gerekir."
+          }
+        }
+      }
     }
   }
 }

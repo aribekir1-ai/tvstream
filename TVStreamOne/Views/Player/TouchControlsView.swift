@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 #if os(iOS)
 /// Touch controls drawn over the video on iPhone and iPad.
