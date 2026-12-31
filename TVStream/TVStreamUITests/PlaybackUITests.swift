@@ -172,6 +172,34 @@ final class PlaybackUITests: XCTestCase {
         waitUntil("plays from wheel target", timeout: 15) { status.first == "Playing" && seconds() > target }
     }
 
+    func testSlidingOnTheMiddleFineTunes() {
+        app.terminate()
+        app.launchArguments += ["-simulateSlide", "YES"]
+        app.launch()
+        open("Movie MP4")
+        remote.press(.select)
+        waitUntil("pause", timeout: 5) { status.first == "Paused" }
+        sleep(1)
+        let start = seconds()
+        remote.press(.playPause)
+        // 0.4 of the pad right and 0.1 back, at 30 seconds per width.
+        waitUntil("slide moves target", timeout: 5) { seconds() >= start + 4 }
+        XCTAssertLessThan(seconds(), start + 14)
+        XCTAssertEqual(status.first, "Paused")
+        capture("fine tuning")
+    }
+
+    func testHoldingAnArrowWhilePausedGlides() {
+        open("Movie MP4")
+        remote.press(.select)
+        waitUntil("pause", timeout: 5) { status.first == "Paused" }
+        let start = seconds()
+        remote.press(.right, forDuration: 2)
+        waitUntil("handle glides", timeout: 5) { seconds() >= start + 50 }
+        XCTAssertEqual(status.first, "Paused")
+        capture("gliding")
+    }
+
     func testNextButtonOpensFollowingVideo() {
         open("Movie MKV")
         remote.press(.down)
@@ -443,7 +471,16 @@ final class PlaybackUITests: XCTestCase {
         focus(card)
         remote.press(.select)
         XCTAssertTrue(app.buttons["Try again"].waitForExistence(timeout: 40))
+        let reason = app.staticTexts["failure-reason"]
+        waitUntil("reason is found", timeout: 40) { reason.label.contains("HTTP 404") }
         capture("error")
+        let details = app.buttons["failure-details"]
+        moveFocus(to: details)
+        remote.press(.select)
+        XCTAssertTrue(app.buttons["failure-close"].waitForExistence(timeout: 5), app.debugDescription)
+        capture("error details")
+        remote.press(.menu)
+        waitUntil("details close", timeout: 5) { details.exists }
     }
 
     func testSearchFiltersChannels() {

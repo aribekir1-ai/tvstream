@@ -44,12 +44,19 @@ struct PlayerView: View {
             RemoteInputView(
                 isActive: !showOptions && failure == nil && nextEpisode == nil,
                 isScrubbing: model.scrubTarget != nil,
+                isPaused: model.phase == .paused,
                 status: status,
                 onCommand: handle
             )
 
             if let failure {
-                failureView(failure)
+                FailureView(
+                    name: channel.name,
+                    message: failure,
+                    report: model.report,
+                    onRetry: { model.retry() },
+                    onBack: { dismiss() }
+                )
             } else if let nextEpisode {
                 NextEpisodeView(
                     title: nextEpisode.name,
@@ -185,10 +192,12 @@ struct PlayerView: View {
             // Fine control when turning slowly, up to 4x further when spinning fast.
             let perTurn = min(max(Double(model.duration) * 0.04, 60_000), 300_000)
             model.scrub(by: Int(turns * perTurn * min(max(speed, 1), 4)))
-        case .swipe(let fraction):
+        case .slide(let fraction, let speed):
             // Only when paused, so touching the remote during a video does nothing.
             guard model.phase == .paused else { return }
-            model.scrub(by: Int(fraction * max(Double(model.duration) * 0.1, 60_000)))
+            // Like a mouse: slow slides are precise, quick ones go up to 6x further.
+            let width = min(max(Double(model.duration) * 0.01, 30_000), 90_000)
+            model.scrub(by: Int(fraction * width * min(max(speed * 2, 1), 6)))
         case .cancelScrub:
             model.cancelScrub()
         case .openOptions:
@@ -202,14 +211,15 @@ struct PlayerView: View {
             return
         case .skip(let direction, _) where !model.isVideo:
             switchChannel(by: direction)
+        case .skip(let direction, let repeats) where model.phase == .paused:
+            // Moves the handle about 1% of the bar per press, and glides while held.
+            let step = min(max(Double(model.duration) * 0.01, 10_000), 60_000)
+            let pace = repeats == 0 ? 1 : (repeats < 10 ? 0.5 : (repeats < 30 ? 1 : 2))
+            model.scrub(by: direction * Int(step * pace))
         case .skip(let direction, let repeats):
             // 10 s per press, growing while the button is held.
             let step = repeats < 5 ? 10 : (repeats < 15 ? 30 : 60)
-            if model.phase == .paused {
-                model.scrub(by: direction * step * 1000)
-            } else {
-                model.skip(seconds: direction * step)
-            }
+            model.skip(seconds: direction * step)
         }
         revealControls()
     }
@@ -294,7 +304,9 @@ struct PlayerView: View {
             }
 
             Text(model.scrubTarget != nil
-                 ? "Click to play from here   ·   Back to cancel"
+                 ? "◀ ▶ move   ·   Slide on the middle to fine-tune   ·   Click to play from here   ·   Back to cancel"
+                 : model.isVideo && model.phase == .paused
+                 ? "◀ ▶ move along the bar   ·   Slide on the middle to fine-tune   ·   ▼ next video, speed and subtitles"
                  : model.isVideo
                  ? "Circle the wheel to fast-forward   ·   ◀ ▶ skip 10 seconds   ·   ▼ next video, speed and subtitles"
                  : "◀ ▶ change channel   ·   ▼ audio and subtitles")
@@ -308,20 +320,6 @@ struct PlayerView: View {
         .background(
             LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: .center, endPoint: .bottom)
         )
-    }
-
-    private func failureView(_ message: String) -> some View {
-        VStack(spacing: 30) {
-            Image(systemName: "exclamationmark.triangle").font(.system(size: 80))
-            Text(channel.name).font(.title3)
-            Text(message).foregroundStyle(.secondary)
-            HStack(spacing: 30) {
-                Button("Try again") { model.retry() }
-                Button("Back") { dismiss() }
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(.black)
     }
 
     static func time(_ milliseconds: Int) -> String {

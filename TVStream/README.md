@@ -22,6 +22,7 @@ No App Store, no paid developer account.
 - Marks watched videos, and lists the newest videos, series and channels in Recently Added
 - English and Turkish interface; reads UTF-8 and Windows-1254 playlists
 - Full-screen playback through VLC
+- Finds out why a stream does not play and shows the reason, with a Details page
 - Playback speed from 0.5× to 4× for videos
 - Audio track and subtitle selection with language memory
 - SRT to WebVTT conversion for sidecar subtitle files
@@ -39,8 +40,9 @@ MPEG-TS, MKV or AVI, which is most of what IPTV playlists contain.
 | Remote | Action |
 |---|---|
 | Play/Pause or click | Pause and resume |
-| Left / Right | Videos: skip 10 seconds, hold to go faster. Live: change channel |
-| Circle the wheel, or swipe left/right while paused | Move along the timeline; click to play from there, Back to cancel |
+| Left / Right | Videos: skip 10 seconds, hold to go faster. Paused: move the handle along the play bar, hold to glide. Live: change channel |
+| Slide on the middle while paused | Fine-tune the position like a mouse: slowly is precise, quickly goes further |
+| Circle the wheel | Move along the timeline; click to play from there, Back to cancel |
 | Down, or swipe down | Next video, speed, audio and subtitles |
 | Up, or swipe up | Close that panel, or hide the timeline |
 | Back | Close the options, then leave the player |

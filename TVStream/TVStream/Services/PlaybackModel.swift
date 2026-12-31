@@ -22,6 +22,8 @@ final class PlaybackModel: NSObject, ObservableObject {
 
     @Published private(set) var phase: Phase = .loading
     @Published private(set) var isBuffering = false
+    /// Why the stream failed; nil while that is still being looked for.
+    @Published private(set) var report: StreamReport?
     /// Milliseconds.
     @Published private(set) var position = 0
     @Published private(set) var duration = 0
@@ -45,6 +47,7 @@ final class PlaybackModel: NSObject, ObservableObject {
     private var audioPreferenceApplied = false
     private var subtitlePreferenceApplied = false
     private var seekTask: Task<Void, Never>?
+    private var checkTask: Task<Void, Never>?
     private var watchdog: Task<Void, Never>?
     private var reconnectTask: Task<Void, Never>?
 
@@ -53,6 +56,7 @@ final class PlaybackModel: NSObject, ObservableObject {
         selectedRate = Self.clamp(stored > 0 ? stored : 1.0)
         super.init()
         player.delegate = self
+        PlaybackLog.shared.install()
     }
 
     // MARK: - Loading
@@ -65,11 +69,13 @@ final class PlaybackModel: NSObject, ObservableObject {
         self.url = url
         resumeAt = milliseconds
         hint = StreamHint(url: url)
+        PlaybackLog.shared.clear()
         reconnects = 0
         open()
     }
 
     func retry() {
+        PlaybackLog.shared.clear()
         reconnects = 0
         if isVideo { resumeAt = max(resumeAt, position) }
         open()
@@ -78,6 +84,8 @@ final class PlaybackModel: NSObject, ObservableObject {
     private func open() {
         guard let url else { return }
         reconnectTask?.cancel()
+        checkTask?.cancel()
+        report = nil
         seekTask?.cancel()
         pendingSeek = nil
         scrubTarget = nil
@@ -110,6 +118,7 @@ final class PlaybackModel: NSObject, ObservableObject {
 
     func stop() {
         player.delegate = nil
+        checkTask?.cancel()
         cancelTasks()
         player.stop()
         UIApplication.shared.isIdleTimerDisabled = false
@@ -121,6 +130,22 @@ final class PlaybackModel: NSObject, ObservableObject {
         isBuffering = false
         player.stop()
         UIApplication.shared.isIdleTimerDisabled = false
+        findReason()
+    }
+
+    private func findReason() {
+        guard let url else { return }
+        let log = PlaybackLog.shared.all
+        let userAgent = PlaybackLog.userAgent
+        checkTask?.cancel()
+        checkTask = Task { [weak self] in
+            // Many accounts allow one connection, so let the server notice the player has left.
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+            let found = await StreamDoctor.examine(url: url, userAgent: userAgent, log: log)
+            guard !Task.isCancelled, let self, self.hasFailed else { return }
+            self.report = found
+        }
     }
 
     private func cancelTasks() {
@@ -307,6 +332,7 @@ final class PlaybackModel: NSObject, ObservableObject {
 
     private func handle(state: VLCMediaPlayerState) {
         guard !hasFailed else { return }
+        PlaybackLog.shared.add("Player: " + Self.name(of: state))
         switch state {
         case .error:
             streamDropped(String(localized: "This stream can't be played."))
@@ -327,6 +353,21 @@ final class PlaybackModel: NSObject, ObservableObject {
             refreshTracks()
         default:
             break
+        }
+    }
+
+    /// For the details page, which stays in English like VLC's own messages.
+    private static func name(of state: VLCMediaPlayerState) -> String {
+        switch state {
+        case .opening: return "opening"
+        case .buffering: return "buffering"
+        case .playing: return "playing"
+        case .paused: return "paused"
+        case .stopped: return "stopped"
+        case .ended: return "ended"
+        case .error: return "error"
+        case .esAdded: return "track found"
+        default: return "state \(state.rawValue)"
         }
     }
 
