@@ -40,7 +40,10 @@ shot() {
   xcrun simctl launch "$UDID" "$BUNDLE" "$@" > /dev/null
   sleep "${WAIT:-9}"
   local state=CRASHED
-  if xcrun simctl spawn "$UDID" launchctl list | grep -q "$BUNDLE"; then state=running; fi
+  # Not piped into grep -q: that closes the pipe early, which pipefail reports as a failure.
+  local jobs
+  jobs=$(xcrun simctl spawn "$UDID" launchctl list || true)
+  if [[ "$jobs" == *"$BUNDLE"* ]]; then state=running; fi
   xcrun simctl io "$UDID" screenshot shot.png > /dev/null 2>&1 || true
   sips -s format jpeg -s formatOptions 70 -Z 1400 shot.png --out "$DIR/$PLATFORM-$name.jpg" > /dev/null 2>&1 || true
   echo "$name: $state" | tee -a "$RESULT"
