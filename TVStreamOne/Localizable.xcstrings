@@ -3331,6 +3331,16 @@
           }
         }
       }
+    },
+    "Previous: %@": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önceki: %@"
+          }
+        }
+      }
     }
   }
 }

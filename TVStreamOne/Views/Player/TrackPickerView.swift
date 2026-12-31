@@ -4,8 +4,10 @@ import SwiftUI
 /// Shown over the video on Apple TV and as a sheet on iPhone and iPad.
 struct TrackPickerView: View {
     @ObservedObject var model: PlaybackModel
-    /// The video the Next button opens, if there is one.
+    /// The videos the Previous and Next buttons open, if there are any.
+    let previousTitle: String?
     let nextTitle: String?
+    let onPrevious: () -> Void
     let onNext: () -> Void
     let onClose: () -> Void
     @EnvironmentObject private var settings: AppSettings
@@ -21,8 +23,16 @@ struct TrackPickerView: View {
     private let rowSpacing: CGFloat = 18
     #endif
 
+    /// Side by side, or stacked where an iPhone is too narrow for two titles.
+    private var neighbourLayout: AnyLayout {
+        Platform.isPhone
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
+            : AnyLayout(HStackLayout(spacing: 24))
+    }
+
     private var initialFocus: String {
         if nextTitle != nil { return "next-video" }
+        if previousTitle != nil { return "previous-video" }
         return model.isVideo ? speedID(model.selectedRate) : (model.audioTracks.first.map(audioID) ?? "sub--1")
     }
 
@@ -83,14 +93,27 @@ struct TrackPickerView: View {
                 .accessibilityHidden(true)
             #endif
 
-            if let nextTitle {
-                Button(action: onNext) {
-                    Label("Next: \(nextTitle)", systemImage: "forward.end.fill")
-                        .font(.callout)
-                        .lineLimit(1)
+            if previousTitle != nil || nextTitle != nil {
+                neighbourLayout {
+                    if let previousTitle {
+                        Button(action: onPrevious) {
+                            Label("Previous: \(previousTitle)", systemImage: "backward.end.fill")
+                                .font(.callout)
+                                .lineLimit(1)
+                        }
+                        .focused($focused, equals: "previous-video")
+                        .accessibilityIdentifier("previous-video")
+                    }
+                    if let nextTitle {
+                        Button(action: onNext) {
+                            Label("Next: \(nextTitle)", systemImage: "forward.end.fill")
+                                .font(.callout)
+                                .lineLimit(1)
+                        }
+                        .focused($focused, equals: "next-video")
+                        .accessibilityIdentifier("next-video")
+                    }
                 }
-                .focused($focused, equals: "next-video")
-                .accessibilityIdentifier("next-video")
                 .padding(.horizontal, inset)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .tvFocusSection()
