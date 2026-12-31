@@ -14,6 +14,7 @@ You bring your own playlist: the app ships with no channels and no content.
 - TV guide (XMLTV) with now and next information.
 - Parental controls: a PIN, locked groups that show only after the PIN is entered, and hidden groups.
 - VLC-based player: almost every stream format, audio and subtitle track selection, playback speed, picture size (fit, fill, stretch), a sleep timer, and automatic play of the next episode.
+- When a stream doesn't play, the app asks the server why and shows the reason (ended subscription, too many devices, missing file, DRM, unknown format, slow server…), with a Details page of technical facts. User names and passwords are hidden there.
 - Several playlists side by side: switch, edit or remove them in Settings.
 - Turkish and English interface.
 - Automatic playlist refresh with visible progress.

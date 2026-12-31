@@ -52,7 +52,13 @@ struct PlayerView: View {
             #endif
 
             if let failure {
-                failureView(failure)
+                FailureView(
+                    name: channel.name,
+                    message: failure,
+                    report: model.report,
+                    onRetry: { model.retry() },
+                    onBack: { dismiss() }
+                )
             } else if let nextEpisode {
                 NextEpisodeView(
                     title: nextEpisode.name,
@@ -357,20 +363,6 @@ struct PlayerView: View {
         .background(
             LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: .center, endPoint: .bottom)
         )
-    }
-
-    private func failureView(_ message: String) -> some View {
-        VStack(spacing: 30) {
-            Image(systemName: "exclamationmark.triangle").font(.system(size: 80))
-            Text(channel.name).font(.title3)
-            Text(message).foregroundStyle(.secondary)
-            HStack(spacing: 30) {
-                Button("Try again") { model.retry() }
-                Button("Back") { dismiss() }
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(.black)
     }
 
     static func time(_ milliseconds: Int) -> String {

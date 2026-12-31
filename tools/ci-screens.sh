@@ -52,6 +52,11 @@ for tab in home live movies series search settings; do
 done
 WAIT=24 shot player-live -playlistURL "$LIST" -startupTab live -debugPlay "Test Pattern"
 WAIT=24 shot player-film -playlistURL "$LIST" -startupTab movies -debugPlay "Sample Film"
+# Streams that fail, to see that the app names the right reason.
+WAIT=20 shot fail-missing -playlistURL "$LIST" -startupTab live -debugPlay "World News"
+WAIT=20 shot fail-expired -playlistURL "$LIST" -startupTab live -debugPlay "Expired Channel"
+WAIT=20 shot fail-details -playlistURL "$LIST" -startupTab live -debugPlay "Web Page Channel" -debugDetails YES
+WAIT=65 shot fail-silent -playlistURL "$LIST" -startupTab live -debugPlay "Silent Channel"
 xcrun simctl terminate "$UDID" "$BUNDLE" > /dev/null 2>&1 || true
 xcrun simctl shutdown "$UDID" > /dev/null 2>&1 || true
 

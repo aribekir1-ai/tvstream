@@ -2571,6 +2571,716 @@
           }
         }
       }
+    },
+    "Server": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucu"
+          }
+        }
+      }
+    },
+    "File": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosya"
+          }
+        }
+      }
+    },
+    "This link uses %@, which can't be checked from here.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu bağlantı %@ kullanıyor; buradan kontrol edilemiyor."
+          }
+        }
+      }
+    },
+    "Ask the provider for an HTTP link.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sağlayıcıdan HTTP bağlantısı isteyin."
+          }
+        }
+      }
+    },
+    "Account status": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesap durumu"
+          }
+        }
+      }
+    },
+    "Account ends": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesap bitişi"
+          }
+        }
+      }
+    },
+    "Connections in use": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanılan bağlantılar"
+          }
+        }
+      }
+    },
+    "The video arrives, but this device can't decode its format.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video geliyor ama bu cihaz biçimini çözemiyor."
+          }
+        }
+      }
+    },
+    "Look for another version of this title, for example in H.264.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu içeriğin başka bir sürümünü arayın, örneğin H.264."
+          }
+        }
+      }
+    },
+    "Connection": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantı"
+          }
+        }
+      }
+    },
+    "Next link": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonraki bağlantı"
+          }
+        }
+      }
+    },
+    "Answer": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yanıt"
+          }
+        }
+      }
+    },
+    "Sent on to": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yönlendirilen adres"
+          }
+        }
+      }
+    },
+    "Content type": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İçerik türü"
+          }
+        }
+      }
+    },
+    "Received": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alınan"
+          }
+        }
+      }
+    },
+    "Server message": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucu mesajı"
+          }
+        }
+      }
+    },
+    "The server accepted the request but sent no video.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucu isteği kabul etti ama video göndermedi."
+          }
+        }
+      }
+    },
+    "It is probably offline right now, or the account is in use on another device.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şu anda yayında olmayabilir veya hesap başka bir cihazda kullanılıyordur."
+          }
+        }
+      }
+    },
+    "Format": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biçim"
+          }
+        }
+      }
+    },
+    "This stream is copy-protected (DRM), so it only plays in the provider's own app.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu yayın kopya korumalı (DRM); yalnızca sağlayıcının kendi uygulamasında oynar."
+          }
+        }
+      }
+    },
+    "The stream's list is empty, so there is nothing to play.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yayın listesi boş, oynatılacak bir şey yok."
+          }
+        }
+      }
+    },
+    "It is probably offline right now. Try again later.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şu anda yayında olmayabilir. Daha sonra tekrar deneyin."
+          }
+        }
+      }
+    },
+    "The stream's lists only point to more lists, never to a video.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yayın listeleri yalnızca başka listelere gidiyor, videoya ulaşmıyor."
+          }
+        }
+      }
+    },
+    "The link is broken at the provider.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantı sağlayıcı tarafında bozuk."
+          }
+        }
+      }
+    },
+    "This device has no internet connection.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu cihazın internet bağlantısı yok."
+          }
+        }
+      }
+    },
+    "Check Wi-Fi or the network cable.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi'yi veya ağ kablosunu kontrol edin."
+          }
+        }
+      }
+    },
+    "The server %@ doesn't exist or its address can't be found.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ sunucusu yok veya adresi bulunamıyor."
+          }
+        }
+      }
+    },
+    "The provider may have moved. Refresh the playlist, or try another network.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sağlayıcı taşınmış olabilir. Listeyi yenileyin veya başka bir ağ deneyin."
+          }
+        }
+      }
+    },
+    "The server %@ refuses connections.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ sunucusu bağlantıları reddediyor."
+          }
+        }
+      }
+    },
+    "It may be down, or your internet provider blocks it.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapalı olabilir veya internet sağlayıcınız engelliyor olabilir."
+          }
+        }
+      }
+    },
+    "The server %@ didn't answer in time.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ sunucusu zamanında yanıt vermedi."
+          }
+        }
+      }
+    },
+    "It is overloaded, offline, or blocked by your internet provider.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aşırı yüklü, kapalı veya internet sağlayıcınız tarafından engellenmiş."
+          }
+        }
+      }
+    },
+    "The server closed the connection without sending video.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucu video göndermeden bağlantıyı kapattı."
+          }
+        }
+      }
+    },
+    "The server's security certificate isn't valid.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucunun güvenlik sertifikası geçerli değil."
+          }
+        }
+      }
+    },
+    "Only the provider can fix this.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bunu yalnızca sağlayıcı düzeltebilir."
+          }
+        }
+      }
+    },
+    "The link keeps sending the player in circles.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantı sürekli kendine yönlendiriyor."
+          }
+        }
+      }
+    },
+    "The connection to the server failed: %@": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucuya bağlanılamadı: %@"
+          }
+        }
+      }
+    },
+    "The server refuses access (HTTP %lld).": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucu erişimi reddediyor (HTTP %lld)."
+          }
+        }
+      }
+    },
+    "The account may have ended, be in use on another device, or not include this title.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesap bitmiş, başka bir cihazda kullanılıyor veya bu içeriği kapsamıyor olabilir."
+          }
+        }
+      }
+    },
+    "This title is no longer on the server (HTTP %lld).": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu içerik artık sunucuda yok (HTTP %lld)."
+          }
+        }
+      }
+    },
+    "Refresh the playlist. If it is still listed, the provider removed the file.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listeyi yenileyin. Hâlâ listedeyse sağlayıcı dosyayı kaldırmıştır."
+          }
+        }
+      }
+    },
+    "The server says there are too many connections (HTTP %lld).": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucu çok fazla bağlantı olduğunu söylüyor (HTTP %lld)."
+          }
+        }
+      }
+    },
+    "Stop the app on other devices, wait a minute and try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diğer cihazlarda uygulamayı kapatın, bir dakika bekleyip tekrar deneyin."
+          }
+        }
+      }
+    },
+    "The provider's server has a fault (HTTP %lld).": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sağlayıcının sunucusunda arıza var (HTTP %lld)."
+          }
+        }
+      }
+    },
+    "Nothing is wrong on this device. Try again later.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu cihazda sorun yok. Daha sonra tekrar deneyin."
+          }
+        }
+      }
+    },
+    "The server answered with an error (HTTP %lld).": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucu hata ile yanıt verdi (HTTP %lld)."
+          }
+        }
+      }
+    },
+    "The server sent a web page or message instead of a video.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucu video yerine bir web sayfası veya mesaj gönderdi."
+          }
+        }
+      }
+    },
+    "Open Details to read it.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Okumak için Ayrıntılar'ı açın."
+          }
+        }
+      }
+    },
+    "First bytes": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İlk baytlar"
+          }
+        }
+      }
+    },
+    "The server sent data that isn't a video format the app knows.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucu, uygulamanın tanımadığı bir biçimde veri gönderdi."
+          }
+        }
+      }
+    },
+    "The file may be damaged or encrypted at the provider.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosya sağlayıcı tarafında bozuk veya şifreli olabilir."
+          }
+        }
+      }
+    },
+    "Codecs": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kodekler"
+          }
+        }
+      }
+    },
+    "This channel is encrypted, so no player can show it.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu kanal şifreli, hiçbir oynatıcı gösteremez."
+          }
+        }
+      }
+    },
+    "The provider has to fix this channel.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu kanalı sağlayıcının düzeltmesi gerekiyor."
+          }
+        }
+      }
+    },
+    "The server sends the video too slowly to play it.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucu videoyu oynatılamayacak kadar yavaş gönderiyor."
+          }
+        }
+      }
+    },
+    "The provider is overloaded or your connection is slow. Try again later.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sağlayıcı aşırı yüklü veya bağlantınız yavaş. Daha sonra tekrar deneyin."
+          }
+        }
+      }
+    },
+    "The server sends the video now, but the player couldn't open it.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunucu şu anda videoyu gönderiyor ama oynatıcı açamadı."
+          }
+        }
+      }
+    },
+    "Try again. If it fails every time, open Details for the format and the player's messages.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tekrar deneyin. Her seferinde olmuyorsa biçim ve oynatıcı mesajları için Ayrıntılar'ı açın."
+          }
+        }
+      }
+    },
+    "The provider doesn't accept this user name and password.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sağlayıcı bu kullanıcı adını ve parolayı kabul etmiyor."
+          }
+        }
+      }
+    },
+    "Check the playlist address in Settings.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayarlar'da liste adresini kontrol edin."
+          }
+        }
+      }
+    },
+    "Your subscription has ended.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aboneliğiniz sona ermiş."
+          }
+        }
+      }
+    },
+    "Renew it with the provider, then try again.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sağlayıcıdan yenileyip tekrar deneyin."
+          }
+        }
+      }
+    },
+    "The provider has blocked this account.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sağlayıcı bu hesabı engellemiş."
+          }
+        }
+      }
+    },
+    "Contact the provider.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sağlayıcıyla iletişime geçin."
+          }
+        }
+      }
+    },
+    "All connections of this account are in use (%lld of %lld).": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu hesabın tüm bağlantıları kullanımda (%lld / %lld)."
+          }
+        }
+      }
+    },
+    "Finding out why…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nedeni bulunuyor…"
+          }
+        }
+      }
+    },
+    "Details": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayrıntılar"
+          }
+        }
+      }
+    },
+    "Title": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başlık"
+          }
+        }
+      }
+    },
+    "Reason": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neden"
+          }
+        }
+      }
+    },
+    "Player": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oynatıcı"
+          }
+        }
+      }
+    },
+    "Player messages": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oynatıcı mesajları"
+          }
+        }
+      }
     }
   }
 }
