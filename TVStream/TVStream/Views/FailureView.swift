@@ -93,8 +93,9 @@ private struct FailureDetailsView: View {
                         Text("Player messages")
                             .font(.headline)
                             .padding(.top, 16)
-                        ForEach(Array(report.log.enumerated()), id: \.offset) { _, line in
-                            DetailRow(title: nil, value: line)
+                        // Numbered apart from the facts above: rows with equal IDs disappear.
+                        ForEach(report.log.indices.map { $0 + 1000 }, id: \.self) { row in
+                            DetailRow(title: nil, value: report.log[row - 1000])
                         }
                     }
                 }
