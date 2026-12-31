@@ -13,6 +13,8 @@ struct PlayerView: View {
     @State private var episodeAfter: Channel?
     /// What the Next button opens: the next episode, or else the next video in the list.
     @State private var following: Channel?
+    /// What the Previous button opens, by the same rules.
+    @State private var preceding: Channel?
     @State private var lookupTask: Task<Void, Never>?
     @State private var switchTask: Task<Void, Never>?
     @EnvironmentObject private var store: PlaylistStore
@@ -71,8 +73,10 @@ struct PlayerView: View {
                 if showOptions {
                     TrackPickerView(
                         model: model,
+                        previousTitle: model.isVideo ? preceding?.name : nil,
                         nextTitle: model.isVideo ? following?.name : nil,
-                        onNext: playFollowing,
+                        onPrevious: { playNeighbour(preceding) },
+                        onNext: { playNeighbour(following) },
                         onClose: closeOptions
                     )
                         .onExitCommand { closeOptions() }
@@ -119,6 +123,7 @@ struct PlayerView: View {
         channel = target
         episodeAfter = nil
         following = nil
+        preceding = nil
         // Step back a little so the scene makes sense when it resumes.
         let resume = max((library.progress(for: target)?.position ?? 0) - 3000, 0)
         model.load(url: target.url, resumeAt: resume)
@@ -144,14 +149,17 @@ struct PlayerView: View {
         lookupTask?.cancel()
         lookupTask = Task {
             // Off the main thread: this reads every title in the playlist.
-            let episode = await Task.detached { Episode.next(after: current, in: all) }.value
+            let (episode, earlier) = await Task.detached {
+                (Episode.next(after: current, in: all), Episode.previous(before: current, in: all))
+            }.value
             guard !Task.isCancelled else { return }
             episodeAfter = episode
-            following = episode ?? Self.videoAfter(current, in: siblings)
+            following = episode ?? Self.video(after: current, in: siblings)
+            preceding = earlier ?? Self.video(after: current, in: siblings.reversed())
         }
     }
 
-    private static func videoAfter(_ current: Channel, in list: [Channel]) -> Channel? {
+    private static func video(after current: Channel, in list: [Channel]) -> Channel? {
         guard let index = list.firstIndex(where: { $0.id == current.id }) else { return nil }
         // Some links don't say what they are; only follow those from another one like it.
         let hint = StreamHint(url: current.url)
@@ -161,11 +169,11 @@ struct PlayerView: View {
         }
     }
 
-    private func playFollowing() {
-        guard let following else { return }
+    private func playNeighbour(_ target: Channel?) {
+        guard let target else { return }
         saveProgress()
         showOptions = false
-        play(following)
+        play(target)
     }
 
     private func saveProgress() {

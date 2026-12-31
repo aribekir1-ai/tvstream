@@ -213,6 +213,34 @@ final class PlaybackUITests: XCTestCase {
         waitUntil("next video plays") { status.first == "Playing" && seconds() >= 1 }
     }
 
+    func testPreviousButtonOpensPrecedingVideo() {
+        open("Movie MP4")
+        openPrevious("Movie MKV")
+    }
+
+    func testPreviousButtonOpensPrecedingEpisode() {
+        // The playlist lists episode 2 first, so this only works by episode number.
+        open("Demo Show S01E02")
+        openPrevious("Demo Show S01E01")
+    }
+
+    private func openPrevious(_ title: String) {
+        remote.press(.down)
+        let previous = app.buttons["previous-video"]
+        XCTAssertTrue(previous.waitForExistence(timeout: 5), app.debugDescription)
+        capture("previous button")
+        XCTAssertTrue(previous.label.contains(title), previous.label)
+        sleep(1)
+        for _ in 0..<3 where !previous.hasFocus {
+            remote.press(.left)
+            usleep(500_000)
+        }
+        XCTAssertTrue(previous.hasFocus, app.debugDescription)
+        remote.press(.select)
+        waitUntil("previous video opens", timeout: 5) { app.staticTexts[title].exists && !previous.exists }
+        waitUntil("previous video plays") { status.first == "Playing" && seconds() >= 1 }
+    }
+
     func testMP4Plays() {
         open("Movie MP4")
         XCTAssertEqual(status[1], "Video")

@@ -45,16 +45,30 @@ struct Episode {
 
     /// The closest later episode of the same show.
     static func next(after channel: Channel, in channels: [Channel]) -> Channel? {
-        guard let current = Episode(title: channel.name), !current.show.isEmpty else { return nil }
-        let later = channels.compactMap { candidate -> (Channel, Episode)? in
+        others(of: channel, in: channels) { $0 > $1 }
+            .min { ($0.1.season, $0.1.number) < ($1.1.season, $1.1.number) }?.0
+    }
+
+    /// The closest earlier episode of the same show.
+    static func previous(before channel: Channel, in channels: [Channel]) -> Channel? {
+        others(of: channel, in: channels) { $0 < $1 }
+            .max { ($0.1.season, $0.1.number) < ($1.1.season, $1.1.number) }?.0
+    }
+
+    /// Episodes of the same show whose (season, number) compares as wanted with this one's.
+    private static func others(
+        of channel: Channel, in channels: [Channel],
+        where isWanted: ((Int, Int), (Int, Int)) -> Bool
+    ) -> [(Channel, Episode)] {
+        guard let current = Episode(title: channel.name), !current.show.isEmpty else { return [] }
+        return channels.compactMap { candidate -> (Channel, Episode)? in
             guard StreamHint(url: candidate.url) != .live,
                   candidate.name.folded.hasPrefix(current.show),
                   let episode = Episode(title: candidate.name),
                   episode.show == current.show,
-                  (episode.season, episode.number) > (current.season, current.number)
+                  isWanted((episode.season, episode.number), (current.season, current.number))
             else { return nil }
             return (candidate, episode)
         }
-        return later.min { ($0.1.season, $0.1.number) < ($1.1.season, $1.1.number) }?.0
     }
 }

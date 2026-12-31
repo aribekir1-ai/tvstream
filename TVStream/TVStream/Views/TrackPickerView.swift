@@ -3,14 +3,17 @@ import SwiftUI
 /// Next video, speed, audio and subtitle options shown over the video.
 struct TrackPickerView: View {
     @ObservedObject var model: PlaybackModel
-    /// The video the Next button opens, if there is one.
+    /// The videos the Previous and Next buttons open, if there are any.
+    let previousTitle: String?
     let nextTitle: String?
+    let onPrevious: () -> Void
     let onNext: () -> Void
     let onClose: () -> Void
     @FocusState private var focused: String?
 
     private var initialFocus: String {
         if nextTitle != nil { return "next-video" }
+        if previousTitle != nil { return "previous-video" }
         return model.isVideo ? speedID(model.selectedRate) : (model.audioTracks.first.map(audioID) ?? "sub--1")
     }
 
@@ -27,14 +30,27 @@ struct TrackPickerView: View {
                     .focusSection()
                     .accessibilityHidden(true)
 
-                if let nextTitle {
-                    Button(action: onNext) {
-                        Label("Next: \(nextTitle)", systemImage: "forward.end.fill")
-                            .font(.callout)
-                            .lineLimit(1)
+                if previousTitle != nil || nextTitle != nil {
+                    HStack(spacing: 24) {
+                        if let previousTitle {
+                            Button(action: onPrevious) {
+                                Label("Previous: \(previousTitle)", systemImage: "backward.end.fill")
+                                    .font(.callout)
+                                    .lineLimit(1)
+                            }
+                            .focused($focused, equals: "previous-video")
+                            .accessibilityIdentifier("previous-video")
+                        }
+                        if let nextTitle {
+                            Button(action: onNext) {
+                                Label("Next: \(nextTitle)", systemImage: "forward.end.fill")
+                                    .font(.callout)
+                                    .lineLimit(1)
+                            }
+                            .focused($focused, equals: "next-video")
+                            .accessibilityIdentifier("next-video")
+                        }
                     }
-                    .focused($focused, equals: "next-video")
-                    .accessibilityIdentifier("next-video")
                     .padding(.horizontal, 90)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .focusSection()
