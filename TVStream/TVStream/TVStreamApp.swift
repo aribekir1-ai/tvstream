@@ -6,6 +6,7 @@ struct TVStreamApp: App {
     @StateObject private var library = LibraryStore()
     @StateObject private var additions = AdditionsStore()
     @StateObject private var guide = GuideStore()
+    @StateObject private var durations = DurationStore()
 
     var body: some Scene {
         WindowGroup {
@@ -14,6 +15,7 @@ struct TVStreamApp: App {
                 .environmentObject(library)
                 .environmentObject(additions)
                 .environmentObject(guide)
+                .environmentObject(durations)
         }
     }
 }

@@ -18,6 +18,7 @@ struct PlayerView: View {
     @EnvironmentObject private var store: PlaylistStore
     @EnvironmentObject private var library: LibraryStore
     @EnvironmentObject private var guide: GuideStore
+    @EnvironmentObject private var durations: DurationStore
     @StateObject private var model = PlaybackModel()
     @State private var showOptions = false
     @State private var showControls = true
@@ -90,6 +91,9 @@ struct PlayerView: View {
             if phase == .background { model.pause() }
         }
         .onChange(of: model.position / 10_000) { saveProgress() }
+        .onChange(of: model.duration) { _, length in
+            if model.phase == .playing { durations.remember(channel, seconds: length / 1000) }
+        }
         .onChange(of: model.phase) { _, phase in
             if phase == .playing { library.addRecent(channel) }
             if phase == .ended {

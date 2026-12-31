@@ -353,6 +353,11 @@ final class PlaybackUITests: XCTestCase {
         waitUntil("newest first", timeout: 15) {
             shownChannels() == ["New Channel", "Dated Series S01 E02", "New Movie", "Old Movie"]
         }
+        waitUntil("lengths appear", timeout: 20) {
+            app.buttons["channel-Old Movie"].label.contains("2h30m")
+                && app.buttons["channel-New Movie"].label.contains("40min")
+                && app.buttons["channel-Dated Series S01 E02"].label.contains("52min")
+        }
         capture("recently added")
         select("kind-Videos")
         waitUntil("only videos", timeout: 10) { shownChannels() == ["New Movie", "Old Movie"] }

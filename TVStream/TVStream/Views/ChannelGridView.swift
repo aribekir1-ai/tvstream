@@ -235,6 +235,17 @@ private struct ChannelCard: View {
     let isWatched: Bool
     let added: Date?
     let nowPlaying: String?
+    @EnvironmentObject private var store: PlaylistStore
+    @EnvironmentObject private var additions: AdditionsStore
+    @EnvironmentObject private var durations: DurationStore
+    @State private var seconds: Int?
+
+    /// The provider can only be asked once the playlist, and for episodes its shows, are known.
+    private struct LengthKey: Equatable {
+        let channel: String
+        let playlistURL: String
+        let additions: Int
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -259,10 +270,25 @@ private struct ChannelCard: View {
                 ProgressView(value: progress).tint(.accentColor)
             }
 
-            caption
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+            HStack(spacing: 12) {
+                caption
+                Spacer(minLength: 0)
+                if let seconds = seconds ?? durations.saved(channel) {
+                    Text(verbatim: DurationStore.label(seconds: seconds)).fixedSize()
+                }
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+        }
+        .task(id: LengthKey(
+            channel: channel.id, playlistURL: store.shownURL, additions: additions.revision
+        )) {
+            guard ChannelKind(channel) != .channel else { return }
+            let found = await durations.find(
+                channel, playlistURL: store.shownURL, seriesID: additions.seriesID(for: channel)
+            )
+            if let found { seconds = found }
         }
         .padding(24)
         .frame(maxWidth: .infinity, alignment: .leading)

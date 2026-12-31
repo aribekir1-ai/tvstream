@@ -9,6 +9,9 @@ struct XtreamAccount {
         var videos: [String: Date] = [:]
         /// By `Episode.showKey`.
         var series: [String: Date] = [:]
+        /// The provider's ID of each show, by `Episode.showKey`. Optional, because lists
+        /// saved by older versions don't have it.
+        var seriesIDs: [String: String]?
 
         var isEmpty: Bool { live.isEmpty && videos.isEmpty && series.isEmpty }
     }
@@ -35,12 +38,23 @@ struct XtreamAccount {
         for entry in await entries("get_vod_streams") {
             if let id = entry.streamID, let date = entry.added { result.videos[id] = date }
         }
+        var seriesIDs: [String: String] = [:]
         for entry in await entries("get_series") {
-            if let name = entry.name, let date = entry.lastModified {
-                result.series[Episode.showKey(name)] = date
-            }
+            guard let name = entry.name else { continue }
+            let key = Episode.showKey(name)
+            if let date = entry.lastModified { result.series[key] = date }
+            if let id = entry.seriesID, seriesIDs[key] == nil { seriesIDs[key] = id }
         }
+        result.seriesIDs = seriesIDs
         return result
+    }
+
+    /// Address of one call with one parameter.
+    func url(action: String, name: String, value: String) -> URL? {
+        var components = endpoint
+        components.queryItems?.append(URLQueryItem(name: "action", value: action))
+        components.queryItems?.append(URLQueryItem(name: name, value: value))
+        return components.url
     }
 
     /// The dates are a bonus, so any failure just gives an empty list.
@@ -55,12 +69,13 @@ struct XtreamAccount {
 
     private struct Entry: Decodable {
         let streamID: String?
+        let seriesID: String?
         let name: String?
         let added: Date?
         let lastModified: Date?
 
         private enum CodingKeys: String, CodingKey {
-            case streamID = "stream_id", name, added, lastModified = "last_modified"
+            case streamID = "stream_id", seriesID = "series_id", name, added, lastModified = "last_modified"
         }
 
         init(from decoder: Decoder) throws {
@@ -75,6 +90,7 @@ struct XtreamAccount {
                 return Date(timeIntervalSince1970: seconds)
             }
             streamID = text(.streamID)
+            seriesID = text(.seriesID)
             name = text(.name)
             added = date(.added)
             lastModified = date(.lastModified)

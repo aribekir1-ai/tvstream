@@ -8,6 +8,8 @@ struct Channel: Identifiable, Hashable, Codable {
     let logo: URL?
     /// Lowercased `tvg-id`, which links the channel to the TV guide.
     let guideID: String?
+    /// Seconds, when the playlist gives a length.
+    var duration: Int?
 
     static func makeID(name: String, url: String) -> String {
         "\(name)|\(url)"

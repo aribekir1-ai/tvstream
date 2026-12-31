@@ -26,6 +26,11 @@ const api = {
     { stream_id: 101, name: "Old Movie", added: String(now - 90 * day) },
     { stream_id: "102", name: "New Movie", added: now - 3 * day },
   ],
+  get_vod_info: {
+    101: { info: { duration: "02:30:00" } },
+    102: { info: { duration_secs: 2400 } },
+  },
+  get_series_info: { 9: { episodes: { 1: [{ id: "202", info: { duration_secs: "3120" } }] } } },
   get_series: [{ series_id: 9, name: "Dated Series", last_modified: String(now - 2 * day) }],
 };
 
@@ -63,7 +68,9 @@ createServer((request, response) => {
   const send = (body) => response.writeHead(200).end(body);
   if (url.pathname === "/get.php") return send(xtream);
   if (url.pathname === "/player_api.php") {
-    return send(JSON.stringify(api[url.searchParams.get("action")] ?? {}));
+    const answer = api[url.searchParams.get("action")] ?? {};
+    const id = url.searchParams.get("vod_id") ?? url.searchParams.get("series_id");
+    return send(JSON.stringify(id ? (answer[id] ?? {}) : answer));
   }
   if (url.pathname.startsWith("/slow/")) return slow(url.pathname, response);
   if (url.pathname === "/growing.m3u") return send(growing());

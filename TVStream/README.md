@@ -23,6 +23,7 @@ No App Store, no paid developer account.
 - English and Turkish interface; reads UTF-8 and Windows-1254 playlists
 - Full-screen playback through VLC
 - Finds out why a stream does not play and shows the reason, with a Details page
+- Shows how long movies and episodes are (40min, 2h30m) on their cards
 - Playback speed from 0.5× to 4× for videos
 - Audio track and subtitle selection with language memory
 - SRT to WebVTT conversion for sidecar subtitle files

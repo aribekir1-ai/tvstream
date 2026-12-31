@@ -1,3 +1,5 @@
+- Movies and episodes show their length on the main screen, such as 40min or 2h30m, when
+  the provider gives it or after the video has been opened once
 - While a video is paused, the left and right arrows move the handle along the play bar;
   hold one to glide
 - Slide on the middle of the remote to fine-tune the position, like a mouse: slowly for
