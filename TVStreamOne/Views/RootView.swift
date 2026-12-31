@@ -68,12 +68,27 @@ struct RootView: View {
                         .appRoutes()
                 }
                 .tabItem {
-                    Label(item.title, systemImage: item.icon)
+                    tabLabel(for: item)
                         .accessibilityIdentifier("tab-\(item.rawValue)")
                 }
                 .tag(item)
             }
         }
+    }
+
+    /// Six tabs with icons don't fit the Apple TV tab bar, so it shows words and a search icon.
+    @ViewBuilder
+    private func tabLabel(for item: AppSettings.Tab) -> some View {
+        #if os(tvOS)
+        if item == .search {
+            Image(systemName: item.icon)
+                .accessibilityLabel(Text(item.title))
+        } else {
+            Text(item.title)
+        }
+        #else
+        Label(item.title, systemImage: item.icon)
+        #endif
     }
 
     @ViewBuilder
