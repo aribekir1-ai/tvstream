@@ -10,8 +10,8 @@ enum RemoteCommand {
     /// -1 for back, 1 for forward. `repeats` counts up while the button is held.
     case skip(direction: Int, repeats: Int)
     case wheel(turns: Double, speed: Double)
-    /// Fraction of the touch surface's width.
-    case swipe(Double)
+    /// Fraction of the touch surface's width, and widths per second.
+    case slide(Double, speed: Double)
     case cancelScrub
 }
 
@@ -20,6 +20,8 @@ enum RemoteCommand {
 struct RemoteInputView: UIViewRepresentable {
     let isActive: Bool
     let isScrubbing: Bool
+    /// Held arrows repeat faster while paused, so the handle glides along the bar.
+    let isPaused: Bool
     let status: String
     let onCommand: (RemoteCommand) -> Void
 
@@ -35,6 +37,7 @@ struct RemoteInputView: UIViewRepresentable {
         view.onCommand = onCommand
         view.accessibilityValue = status
         view.isScrubbing = isScrubbing
+        view.isPaused = isPaused
         if view.isActive != isActive {
             view.isActive = isActive
         }
@@ -56,6 +59,7 @@ struct RemoteInputView: UIViewRepresentable {
         var isScrubbing = false {
             didSet { cancelRecognizer.isEnabled = isScrubbing }
         }
+        var isPaused = false
         private var repeatTimer: Timer?
         private var tracker = WheelTracker()
         private lazy var cancelRecognizer = UITapGestureRecognizer(target: self, action: #selector(cancelled))
@@ -115,7 +119,7 @@ struct RemoteInputView: UIViewRepresentable {
             guard let movement = tracker.move(x: x, y: y, time: time), isActive else { return }
             switch movement {
             case .turn(let turns, let speed): onCommand(.wheel(turns: turns, speed: speed))
-            case .swipe(let fraction): onCommand(.swipe(fraction))
+            case .slide(let fraction, let speed): onCommand(.slide(fraction, speed: speed))
             }
         }
 
@@ -128,6 +132,16 @@ struct RemoteInputView: UIViewRepresentable {
             }
             touchMoved(x: 0, y: 0, time: 4)
         }
+
+        /// A slow slide across the middle, to the right and a little back.
+        private func simulateSlide() {
+            var time = 0.0
+            for step in Array(0...40) + Array((30..<40).reversed()) {
+                touchMoved(x: Double(step) * 0.02 - 0.4, y: 0.01, time: time)
+                time += 0.05
+            }
+            touchMoved(x: 0, y: 0, time: time)
+        }
         #endif
 
         override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
@@ -136,6 +150,7 @@ struct RemoteInputView: UIViewRepresentable {
                 switch press.type {
                 #if DEBUG
                 case .playPause where UserDefaults.standard.bool(forKey: "simulateWheel"): simulateWheel()
+                case .playPause where UserDefaults.standard.bool(forKey: "simulateSlide"): simulateSlide()
                 #endif
                 case .playPause, .select: onCommand(.playPause)
                 case .downArrow: onCommand(.openOptions)
@@ -160,12 +175,19 @@ struct RemoteInputView: UIViewRepresentable {
 
         private func startRepeating(direction: Int) {
             stopRepeating()
+            tracker.ignoreTouch()
             onCommand(.skip(direction: direction, repeats: 0))
             var repeats = 0
-            repeatTimer = Timer.scheduledTimer(withTimeInterval: 0.3, repeats: true) { [weak self] _ in
+            let timer = Timer(
+                fire: Date().addingTimeInterval(isPaused ? 0.4 : 0.3),
+                interval: isPaused ? 0.1 : 0.3,
+                repeats: true
+            ) { [weak self] _ in
                 repeats += 1
                 self?.onCommand(.skip(direction: direction, repeats: repeats))
             }
+            RunLoop.main.add(timer, forMode: .common)
+            repeatTimer = timer
         }
 
         func stopRepeating() {

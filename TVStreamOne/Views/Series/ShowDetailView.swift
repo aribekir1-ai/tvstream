@@ -303,6 +303,10 @@ struct ShowDetailView: View {
 
                 Spacer(minLength: 0)
 
+                VideoLength(channel: episode.channel)
+                    .font(Platform.isTV ? .callout : .footnote)
+                    .foregroundStyle(.secondary)
+
                 if watched {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(.secondary)

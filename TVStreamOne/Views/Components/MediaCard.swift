@@ -12,9 +12,12 @@ struct MediaCard: View {
     private let isWatched: Bool
     private let isFavorite: Bool
     private let style: CardStyle
+    /// The video whose length is shown on the artwork.
+    private let lengthOf: Channel?
 
     init(title: String, imageURL: URL?, caption: String? = nil, progress: Double? = nil,
-         isWatched: Bool = false, isFavorite: Bool = false, style: CardStyle = .poster) {
+         isWatched: Bool = false, isFavorite: Bool = false, style: CardStyle = .poster,
+         lengthOf: Channel? = nil) {
         self.title = title
         self.imageURL = imageURL
         self.caption = caption
@@ -22,6 +25,7 @@ struct MediaCard: View {
         self.isWatched = isWatched
         self.isFavorite = isFavorite
         self.style = style
+        self.lengthOf = lengthOf
     }
 
     private var ratio: CGFloat { style == .poster ? 2.0 / 3.0 : 16.0 / 9.0 }
@@ -58,6 +62,7 @@ struct MediaCard: View {
             .aspectRatio(ratio, contentMode: .fit)
             .overlay { picture }
             .overlay(alignment: .topTrailing) { badges }
+            .overlay(alignment: .bottomTrailing) { length }
             .overlay(alignment: .bottom) { progressBar }
             .clipShape(RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous))
     }
@@ -115,6 +120,16 @@ struct MediaCard: View {
             .padding(.vertical, Platform.isTV ? 8 : 4)
             .background(Color.black.opacity(0.65), in: Capsule())
             .padding(Platform.isTV ? 10 : 6)
+        }
+    }
+
+    @ViewBuilder
+    private var length: some View {
+        if let lengthOf {
+            VideoLength(channel: lengthOf, isBadge: true)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(.white)
+                .padding(Platform.isTV ? 12 : 7)
         }
     }
 

@@ -59,7 +59,8 @@ struct ChannelTile: View {
             progress: kind == .channel ? nil : library.progress(for: channel)?.fraction,
             isWatched: kind != .channel && library.isWatched(channel),
             isFavorite: library.isFavorite(channel),
-            style: style ?? (kind == .channel ? .landscape : .poster)
+            style: style ?? (kind == .channel ? .landscape : .poster),
+            lengthOf: kind == .channel ? nil : channel
         )
     }
 

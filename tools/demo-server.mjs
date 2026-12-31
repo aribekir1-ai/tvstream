@@ -30,7 +30,7 @@ for (const episode of [1, 2]) add("Diziler", `Kuzey Yıldızı 1. Sezon ${episod
 
 const playlist = () =>
   `#EXTM3U x-tvg-url="${host}/guide.xml"\n` +
-  entries.map((e) => `#EXTINF:-1${e.id ? ` tvg-id="${e.id}"` : ""} tvg-logo="${host}/poster.png" group-title="${e.group}",${e.name}\n${host}${e.path}\n`).join("");
+  entries.map((e, i) => `#EXTINF:${e.path.startsWith("/live/") ? -1 : 2400 + (i % 5) * 1650}${e.id ? ` tvg-id="${e.id}"` : ""} tvg-logo="${host}/poster.png" group-title="${e.group}",${e.name}\n${host}${e.path}\n`).join("");
 
 const stamp = (date) => date.toISOString().replace(/[-:T]/g, "").slice(0, 14) + " +0000";
 const shows = ["Morning Report", "Studio Talk", "The Big Match", "Documentary Hour", "Evening News", "Late Film"];

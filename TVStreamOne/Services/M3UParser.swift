@@ -6,6 +6,7 @@ enum M3UParser {
         var group: String
         var logo: URL?
         var guideID: String?
+        var duration: Int?
     }
 
     private static let streamSchemes: Set<String> = ["http", "https", "rtmp", "rtsp", "udp", "rtp"]
@@ -45,7 +46,8 @@ enum M3UParser {
                         url: url,
                         group: info.group,
                         logo: info.logo,
-                        guideID: info.guideID
+                        guideID: info.guideID,
+                        duration: info.duration
                     )
                 )
                 pending = nil
@@ -125,7 +127,13 @@ enum M3UParser {
 
         let guideID = attributes["tvg-id"].flatMap { $0.isEmpty ? nil : $0.lowercased() }
 
-        return Pending(name: resolvedName, group: resolvedGroup, logo: logo, guideID: guideID)
+        // "#EXTINF:5400 …": seconds. Most playlists write -1 or 0 instead.
+        let seconds = Int(attributePart.prefix { $0.isNumber }) ?? 0
+
+        return Pending(
+            name: resolvedName, group: resolvedGroup, logo: logo, guideID: guideID,
+            duration: seconds >= 60 ? seconds : nil
+        )
     }
 
     private static func parseAttributes(_ text: String) -> [String: String] {

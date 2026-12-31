@@ -46,6 +46,12 @@ final class AdditionsStore: ObservableObject {
         )
     }
 
+    /// The provider's ID of the show an episode belongs to.
+    func seriesID(for channel: Channel) -> String? {
+        guard let ids = provider.dates.seriesIDs, !ids.isEmpty else { return nil }
+        return ids[Episode(title: channel.name)?.show ?? Episode.showKey(channel.name)]
+    }
+
     func update(channels: [Channel], playlistURL: String) async {
         guard !channels.isEmpty else { return }
 
@@ -85,6 +91,7 @@ final class AdditionsStore: ObservableObject {
             if !dates.live.isEmpty { provider.dates.live = dates.live }
             if !dates.videos.isEmpty { provider.dates.videos = dates.videos }
             if !dates.series.isEmpty { provider.dates.series = dates.series }
+            if let ids = dates.seriesIDs, !ids.isEmpty { provider.dates.seriesIDs = ids }
             await Self.save(provider)
         }
         await show(channels, isComplete: true)

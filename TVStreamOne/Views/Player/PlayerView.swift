@@ -18,6 +18,7 @@ struct PlayerView: View {
     @EnvironmentObject private var catalog: Catalog
     @EnvironmentObject private var library: LibraryStore
     @EnvironmentObject private var guide: GuideStore
+    @EnvironmentObject private var durations: DurationStore
     @EnvironmentObject private var settings: AppSettings
     @StateObject private var model = PlaybackModel()
     @State private var showOptions = false
@@ -46,6 +47,7 @@ struct PlayerView: View {
             RemoteInputView(
                 isActive: !showOptions && failure == nil && nextEpisode == nil,
                 isScrubbing: model.scrubTarget != nil,
+                isPaused: model.phase == .paused,
                 status: status,
                 onCommand: handle
             )
@@ -129,6 +131,9 @@ struct PlayerView: View {
             #endif
         }
         .onChange(of: model.position / 10_000) { saveProgress() }
+        .onChange(of: model.duration) { _, length in
+            if model.phase == .playing { durations.remember(channel, seconds: length / 1000) }
+        }
         .onChange(of: model.phase) { _, phase in
             if phase == .playing { library.addRecent(channel) }
             if phase == .ended {
@@ -224,10 +229,12 @@ struct PlayerView: View {
             // Fine control when turning slowly, up to 4x further when spinning fast.
             let perTurn = min(max(Double(model.duration) * 0.04, 60_000), 300_000)
             model.scrub(by: Int(turns * perTurn * min(max(speed, 1), 4)))
-        case .swipe(let fraction):
+        case .slide(let fraction, let speed):
             // Only when paused, so touching the remote during a video does nothing.
             guard model.phase == .paused else { return }
-            model.scrub(by: Int(fraction * max(Double(model.duration) * 0.1, 60_000)))
+            // Like a mouse: slow slides are precise, quick ones go up to 6x further.
+            let width = min(max(Double(model.duration) * 0.01, 30_000), 90_000)
+            model.scrub(by: Int(fraction * width * min(max(speed * 2, 1), 6)))
         case .cancelScrub:
             model.cancelScrub()
         case .openOptions:
@@ -241,14 +248,15 @@ struct PlayerView: View {
             return
         case .skip(let direction, _) where !model.isVideo:
             switchChannel(by: direction)
+        case .skip(let direction, let repeats) where model.phase == .paused:
+            // Moves the handle about 1% of the bar per press, and glides while held.
+            let step = min(max(Double(model.duration) * 0.01, 10_000), 60_000)
+            let pace = repeats == 0 ? 1 : (repeats < 10 ? 0.5 : (repeats < 30 ? 1 : 2))
+            model.scrub(by: direction * Int(step * pace))
         case .skip(let direction, let repeats):
             // One step per press, growing while the button is held.
             let step = repeats < 5 ? skipStep : (repeats < 15 ? skipStep * 3 : skipStep * 6)
-            if model.phase == .paused {
-                model.scrub(by: direction * step * 1000)
-            } else {
-                model.skip(seconds: direction * step)
-            }
+            model.skip(seconds: direction * step)
         }
         revealControls()
     }
@@ -349,7 +357,9 @@ struct PlayerView: View {
             }
 
             Text(model.scrubTarget != nil
-                 ? "Click to play from here   ·   Back to cancel"
+                 ? "◀ ▶ move   ·   Slide on the middle to fine-tune   ·   Click to play from here   ·   Back to cancel"
+                 : model.isVideo && model.phase == .paused
+                 ? "◀ ▶ move along the bar   ·   Slide on the middle to fine-tune   ·   ▼ next video, speed and subtitles"
                  : model.isVideo
                  ? "Circle the wheel to fast-forward   ·   ◀ ▶ skip \(skipStep) seconds   ·   ▼ next video, speed and subtitles"
                  : "◀ ▶ change channel   ·   ▼ audio and subtitles")

@@ -3281,6 +3281,56 @@
           }
         }
       }
+    },
+    "◀ ▶ move   ·   Slide on the middle to fine-tune   ·   Click to play from here   ·   Back to cancel": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "◀ ▶ ilerlet   ·   İnce ayar için ortada kaydırın   ·   Buradan oynatmak için tıklayın   ·   İptal için Geri"
+          }
+        }
+      }
+    },
+    "◀ ▶ move along the bar   ·   Slide on the middle to fine-tune   ·   ▼ next video, speed and subtitles": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "◀ ▶ çubukta ilerlet   ·   İnce ayar için ortada kaydırın   ·   ▼ sonraki video, hız ve altyazı"
+          }
+        }
+      }
+    },
+    "%lldmin": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld dk"
+          }
+        }
+      }
+    },
+    "%lldh": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld sa"
+          }
+        }
+      }
+    },
+    "%lldh%lldm": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld sa %lld dk"
+          }
+        }
+      }
     }
   }
 }
